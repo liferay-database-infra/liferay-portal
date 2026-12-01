@@ -373,6 +373,12 @@ def print_registries(opts, registries):
 
 		versions = sorted(entries, key=VERSION_KEY)
 
+		# A registry with no put has no first or last version.
+		if not versions:
+			print("\n[registry] %s: 0 entries" % label_of(ref))
+
+			continue
+
 		print("\n[registry] %s: %d entries, %s through %s" % (
 			label_of(ref), len(versions), show(versions[0]),
 			show(versions[-1])))
@@ -447,7 +453,10 @@ def print_neighbours(opts, registries):
 	ref = [ref_of(r) for r in opts["refs"] if label_of(r) == label][0]
 	entries = registries[label]
 	versions = sorted(entries, key=VERSION_KEY)
-	below = [v for v in versions if compare(v, candidate) < 0][-opts["neighbours"]:]
+	below = [v for v in versions if compare(v, candidate) < 0]
+
+	# The slice [-0:] gives the full list, so start from the length.
+	below = below[max(len(below) - opts["neighbours"], 0):]
 	above = [v for v in versions if compare(v, candidate) > 0][:opts["neighbours"]]
 
 	print("\n[neighbours] the entries around %s on %s, with the oldest commits "

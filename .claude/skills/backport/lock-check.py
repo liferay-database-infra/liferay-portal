@@ -136,6 +136,11 @@ def main(argv):
 	base_tree = None
 
 	if rest[:1] == ["--base-tree"]:
+		if len(rest) < 2:
+			print(__doc__)
+
+			return 2
+
 		base_tree = rest[1]
 		rest = rest[2:]
 
