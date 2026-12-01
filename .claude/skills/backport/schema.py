@@ -383,7 +383,8 @@ def print_registries(opts, registries):
 			label_of(ref), len(versions), show(versions[0]),
 			show(versions[-1])))
 
-		for version in versions[-opts["entries"]:]:
+		# The slice [-0:] gives the full list, so start from the length.
+		for version in versions[max(len(versions) - opts["entries"], 0):]:
 			print("\t%-16s %s" % (show(version), entries[version][:90]))
 
 
