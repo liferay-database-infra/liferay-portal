@@ -90,8 +90,8 @@ Verify the whole matrix rather than reasoning about it. `schema.py` reads each r
 
 ```bash
 python3 <skill-dir>/schema.py \
-	--ref upstream/release-2026.q1 --ref upstream/release-2026.q2 \
-	--ref upstream/release-2026.q3 --ref upstream/master \
+	--ref <ee-remote>/release-2026.q1 --ref <ee-remote>/release-2026.q2 \
+	--ref <ee-remote>/release-2026.q3 --ref <ee-remote>/master \
 	--candidate 38.2.11
 ```
 

@@ -20,8 +20,10 @@ Resolve two values from `${ARGUMENTS}`. Ask the user for whichever is missing.
 
 - **Ticket** - an LPD fix ticket, such as `LPD-94368`, or an LPP customer ticket, such as `LPP-65959` (or a browse URL).
 - **Target** - the ref to backport onto. Two forms, distinguished by shape:
-  - A **patch version**, such as `2026.q1.7` - a real Git **tag** on `upstream`.
-  - A **release branch**, such as `release-2026.q1` - a **branch** on `upstream`.
+  - A **patch version**, such as `2026.q1.7` - a Git **tag** on `<ee-remote>`.
+  - A **release branch**, such as `release-2026.q1` - a **branch** on `<ee-remote>`.
+
+  `<ee-remote>` is the `liferay/liferay-portal-ee` remote.
 
   The idea is the same either way: branch off the target, then cherry-pick.
 - **Level** - `beginner` or `advanced`, for the Patcher Portal output. The default is `advanced`.
@@ -63,7 +65,7 @@ Do not backport it to the branches between them.
   it in Jira.
 - Before you backport to a release branch, check that the release is open.
   A release with no new patch tag for 60 days is closed. Fetch its tags with
-  `git fetch --no-tags upstream 'refs/tags/<YYYY.qN>.*:refs/tags/<YYYY.qN>.*'`,
+  `git fetch --no-tags <ee-remote> 'refs/tags/<YYYY.qN>.*:refs/tags/<YYYY.qN>.*'`,
   and read the date of the newest one with `git log -1 --format=%cs <tag>`.
   The bot closes a backport pull to a closed release ("Unsupported base
   branch"), and the release team discards the BPR. If the release is
@@ -77,7 +79,7 @@ If the defect is only on a release branch, write the fix on that branch.
 There is no master commit to cherry-pick.
 
 - Find the branches that have the defect. Read the code on master and on each
-  `upstream/release-*` branch. Show the lines that prove it for each branch.
+  `<ee-remote>/release-*` branch. Show the lines that prove it for each branch.
 - Branch off the release branch, and name the branch `<TICKET>-<target>`.
 - LBM calls this a "unique fix". The Closed rule (Hard Rejects) does not apply
   to it, so the pull can go while the ticket is open.
@@ -97,9 +99,9 @@ In the commands below, `<skill-dir>` is the directory of this file: `.claude/ski
 
 Find every commit for the ticket, searching in this order and stopping at the first remote that has them:
 
-1. **`upstream/master`** - `git fetch upstream master`, then `git log upstream/master --oneline --grep="<TICKET>"`.
+1. **`<ee-remote>/master`** - `git fetch <ee-remote> master`, then `git log <ee-remote>/master --oneline --grep="<TICKET>"`.
 
-1. **`brian/master`** - the fix often lands here before it syncs to `upstream`. `git fetch brian master`, then `git log brian/master --oneline --grep="<TICKET>"`.
+1. **`brian/master`** - the fix often lands here before it syncs to `<ee-remote>/master`. `git fetch brian master`, then `git log brian/master --oneline --grep="<TICKET>"`.
 
 There are usually several commits (e.g. the fix plus a separate "Unit tests" commit, plus any "SF" source-formatter commits). List them all to the user and confirm before proceeding. Note the **chronological order** (oldest first) - cherry-picks must be applied in that order.
 
@@ -166,7 +168,7 @@ Give the patch file the same name as the branch, with `.patch` at the end. If a 
 - **Patch version (tag)** - fetch the tag ref:
 
 	```bash
-	git fetch upstream refs/tags/<target>
+	git fetch <ee-remote> refs/tags/<target>
 	git checkout FETCH_HEAD
 	git checkout -b <TICKET>-<target>
 	```
@@ -176,7 +178,7 @@ Give the patch file the same name as the branch, with `.patch` at the end. If a 
 - **Release branch** - fetch the branch by name (`FETCH_HEAD` works the same way):
 
 	```bash
-	git fetch upstream <target>
+	git fetch <ee-remote> <target>
 	git checkout FETCH_HEAD
 	git checkout -b <TICKET>-<target>
 	```
@@ -212,7 +214,7 @@ The arithmetic half of that reference is one call. It parses each ref's registry
 
 ```bash
 python3 <skill-dir>/schema.py \
-	--ref <lowest-release-branch> ... --ref upstream/master \
+	--ref <lowest-release-branch> ... --ref <ee-remote>/master \
 	--candidate <version>
 ```
 
@@ -275,7 +277,7 @@ On 2026-11-04 this was tested on hotfix 301673079 on 7.4.13-u60 (build `fix-pack
 - **The probe names more than one fix:** the new fix must hold all of them. Branch off the fix with the most keys. Cherry-pick the commits of each other fix in the order of the build (`git log --reverse <target>..fix-pack-fix-<fixId>`). Then cherry-pick the backport commits.
 
 ```bash
-git fetch --no-tags upstream refs/tags/fix-pack-fix-<fixId>:refs/tags/fix-pack-fix-<fixId>
+git fetch --no-tags <ee-remote> refs/tags/fix-pack-fix-<fixId>:refs/tags/fix-pack-fix-<fixId>
 git checkout -b <all keys>-<target> fix-pack-fix-<fixId>
 git cherry-pick <commits of the other fixes> <backport commits>
 ```
@@ -472,7 +474,7 @@ How the backport is delivered depends on the target:
 
 Probe the Customer Build prevents most of these. If the build still stops with fixes in Patcher Status **Rebase Conflict** (the **Fixes** tab), ask the user for the Fix ID, Content, and Project Version of each one. Then run the probe with the new build ID to find the fix tag in conflict.
 
-Before you make a fix, ask the user to filter the **Fixes** tab by Content and Project Version. If a fix for the key on the target is Complete, do not make a new one. Fetch its tag (`git ls-remote upstream 'refs/tags/fix-pack-fix-<fixId>'`) and compare it with the commits. Also look for a fix of Type **Generated** with the same key: Patcher makes it when it merges the build again, and a Complete one shows that the conflict is solved. A build tag of a build that stopped on a conflict is not on GitHub.
+Before you make a fix, ask the user to filter the **Fixes** tab by Content and Project Version. If a fix for the key on the target is Complete, do not make a new one. Fetch its tag (`git ls-remote <ee-remote> 'refs/tags/fix-pack-fix-<fixId>'`) and compare it with the commits. Also look for a fix of Type **Generated** with the same key: Patcher makes it when it merges the build again, and a Complete one shows that the conflict is solved. A build tag of a build that stopped on a conflict is not on GitHub.
 
 1. If the Project Version is not the target, correct the version of the build and build again. Do not fix the conflicts.
 1. Fix the conflict fix with the fewest tickets first.

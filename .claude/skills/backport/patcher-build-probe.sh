@@ -12,7 +12,8 @@ Usage: patcher-build-probe.sh [--remote <remote>] [--all-fixes] [--without <keys
 <build> is the Patcher branch of the build: the tag fix-pack-fix-<buildId>, the
 build ID alone, or a GitHub compare URL <target>...fix-pack-fix-<buildId>. The
 tag is the target tag with each fix of the build merged in. The script fetches
-the tag from <remote> (default: upstream), then:
+the tag from <remote> (default: the remote that points at
+liferay/liferay-portal-ee, else upstream), then:
 
 1. Checks that the build is on <target>.
 2. Counts the fixes of the build. At the end, it lists each fix that the
@@ -54,7 +55,7 @@ EOF
 
 all_fixes=0
 without=""
-remote=upstream
+remote=
 
 while [ $# -gt 0 ]; do
 	case $1 in
@@ -83,6 +84,11 @@ case $build in
 esac
 
 cd "$repo"
+
+if [ -z "$remote" ]; then
+	remote=$(git remote --verbose | awk '$2 ~ /[:\/]liferay\/liferay-portal-ee(\.git)?$/ {print $1; exit}')
+	remote=${remote:-upstream}
+fi
 
 if ! git rev-parse -q --verify "refs/tags/$build" >/dev/null; then
 	git fetch -q --no-tags "$remote" "refs/tags/$build:refs/tags/$build"

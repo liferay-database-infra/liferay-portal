@@ -292,7 +292,7 @@ def parse_args(argv):
 	neighbours = NEIGHBOURS
 	entries = ENTRIES
 	shipped = None
-	remote = "upstream"
+	remote = None
 	rest = list(argv[1:])
 
 	while rest:
@@ -342,6 +342,9 @@ def parse_args(argv):
 		print("[error] %s is not a git checkout; pass --repo" % repo)
 		sys.exit(1)
 
+	if remote is None:
+		remote = ee_remote(repo)
+
 	return {
 		"refs": refs,
 		"repo": repo,
@@ -352,6 +355,22 @@ def parse_args(argv):
 		"shipped": shipped,
 		"remote": remote,
 	}
+
+
+def ee_remote(repo):
+	"""The remote that points at liferay/liferay-portal-ee, else upstream."""
+
+	out = subprocess.run(
+		["git", "-C", repo, "remote", "--verbose"], capture_output=True,
+		text=True).stdout
+
+	for line in out.splitlines():
+		name, url = line.split()[:2]
+
+		if re.search(r"[:/]liferay/liferay-portal-ee(\.git)?$", url):
+			return name
+
+	return "upstream"
 
 
 def label_of(ref):
