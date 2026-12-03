@@ -8,14 +8,17 @@ package com.liferay.portal.upgrade.test;
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
 import com.liferay.petra.lang.SafeCloseable;
 import com.liferay.petra.string.StringBundler;
+import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.dao.db.DB;
 import com.liferay.portal.kernel.dao.db.DBManagerUtil;
 import com.liferay.portal.kernel.dao.db.DBType;
+import com.liferay.portal.kernel.db.DBResourceUtil;
 import com.liferay.portal.kernel.json.JSONArray;
 import com.liferay.portal.kernel.json.JSONFactoryUtil;
 import com.liferay.portal.kernel.json.JSONObject;
 import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.model.Release;
+import com.liferay.portal.kernel.module.util.BundleUtil;
 import com.liferay.portal.kernel.service.ReleaseLocalService;
 import com.liferay.portal.kernel.test.ReflectionTestUtil;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
@@ -25,6 +28,7 @@ import com.liferay.portal.kernel.upgrade.DummyUpgradeStep;
 import com.liferay.portal.kernel.upgrade.UpgradeProcess;
 import com.liferay.portal.kernel.upgrade.UpgradeProcessFactory;
 import com.liferay.portal.kernel.upgrade.UpgradeStep;
+import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.test.log.LogCapture;
 import com.liferay.portal.test.log.LogEntry;
 import com.liferay.portal.test.log.LoggerTestUtil;
@@ -34,6 +38,7 @@ import com.liferay.portal.upgrade.registry.UpgradeStepRegistrator;
 
 import java.util.List;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.After;
@@ -321,6 +326,53 @@ public class UpgradeOSGiCommandsTest {
 		}
 		finally {
 			_releaseLocalService.deleteRelease(release);
+		}
+	}
+
+	@Test
+	public void testDescribeWithSchema() throws Exception {
+		String bundleSymbolicName = "com.liferay.account.service";
+
+		JSONObject moduleJSONObject = _getModuleJSONObject(
+			_describeAll(bundleSymbolicName));
+
+		JSONObject schemaJSONObject = moduleJSONObject.getJSONObject("schema");
+
+		Bundle bundle = FrameworkUtil.getBundle(UpgradeOSGiCommandsTest.class);
+
+		Bundle schemaBundle = BundleUtil.getBundle(
+			bundle.getBundleContext(), bundleSymbolicName);
+
+		String indexesSQL = DBResourceUtil.getModuleIndexesSQL(schemaBundle);
+
+		JSONArray indexesJSONArray = schemaJSONObject.getJSONArray("indexes");
+
+		for (int i = 0; i < indexesJSONArray.length(); i++) {
+			String indexSQL = indexesJSONArray.getString(i);
+
+			Assert.assertTrue(indexesSQL.contains(indexSQL));
+			Assert.assertTrue(indexSQL.startsWith("create "));
+		}
+
+		Assert.assertEquals(
+			indexesJSONArray.toString(),
+			StringUtil.count(indexesSQL, "create "), indexesJSONArray.length());
+
+		String tablesSQL = DBResourceUtil.getModuleTablesSQL(schemaBundle);
+
+		JSONObject tablesJSONObject = schemaJSONObject.getJSONObject("tables");
+
+		Assert.assertEquals(
+			DBResourceUtil.parseCreateTableSQL(tablesSQL),
+			new TreeSet<>(tablesJSONObject.keySet()));
+
+		for (String tableName : tablesJSONObject.keySet()) {
+			String createTableSQL = tablesJSONObject.getString(tableName);
+
+			Assert.assertFalse(createTableSQL.contains(StringPool.NEW_LINE));
+			Assert.assertTrue(
+				createTableSQL.startsWith("create table " + tableName + " ("));
+			Assert.assertTrue(createTableSQL.endsWith(");"));
 		}
 	}
 
