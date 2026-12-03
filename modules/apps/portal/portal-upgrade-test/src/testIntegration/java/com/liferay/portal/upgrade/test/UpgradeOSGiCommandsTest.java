@@ -37,6 +37,7 @@ import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
 import com.liferay.portal.upgrade.registry.UpgradeStepRegistrator;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -104,7 +105,6 @@ public class UpgradeOSGiCommandsTest {
 
 			Assert.assertEquals(0, releaseChangesJSONArray.length());
 
-			Assert.assertTrue(jsonObject.isNull("types"));
 			Assert.assertTrue(jsonObject.isNull("uniqueIndexDuplicates"));
 
 			JSONObject moduleJSONObject = _getModuleJSONObject(jsonObject);
@@ -373,6 +373,37 @@ public class UpgradeOSGiCommandsTest {
 			Assert.assertTrue(
 				createTableSQL.startsWith("create table " + tableName + " ("));
 			Assert.assertTrue(createTableSQL.endsWith(");"));
+		}
+	}
+
+	@Test
+	public void testDescribeWithTypes() throws Exception {
+		JSONObject jsonObject = _describe(RandomTestUtil.randomString());
+
+		JSONObject typesJSONObject = jsonObject.getJSONObject("types");
+
+		Set<String> dbTypeNames = new TreeSet<>();
+
+		for (DBType dbType : DBManagerUtil.getDBTypes()) {
+			dbTypeNames.add(dbType.getName());
+		}
+
+		DB db = DBManagerUtil.getDB();
+
+		Map<String, String> sqlTypeNames = db.getSQLTypeNames();
+
+		Assert.assertEquals(
+			sqlTypeNames.keySet(), new TreeSet<>(typesJSONObject.keySet()));
+
+		for (Map.Entry<String, String> entry : sqlTypeNames.entrySet()) {
+			JSONObject typeJSONObject = typesJSONObject.getJSONObject(
+				entry.getKey());
+
+			Assert.assertEquals(
+				typeJSONObject.toString(), dbTypeNames,
+				new TreeSet<>(typeJSONObject.keySet()));
+			Assert.assertEquals(
+				entry.getValue(), typeJSONObject.getString(_getDBTypeName()));
 		}
 	}
 

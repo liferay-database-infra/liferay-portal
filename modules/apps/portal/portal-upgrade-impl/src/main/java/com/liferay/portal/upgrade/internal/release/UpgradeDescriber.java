@@ -134,7 +134,7 @@ public class UpgradeDescriber {
 			DateTimeFormatter.ISO_INSTANT.format(
 				instant.truncatedTo(ChronoUnit.SECONDS))
 		).put(
-			"types", _NULL
+			"types", _getTypesJSONObject()
 		).put(
 			"uniqueIndexDuplicates", _NULL
 		);
@@ -425,6 +425,31 @@ public class UpgradeDescriber {
 		}
 
 		return jsonArray;
+	}
+
+	private JSONObject _getTypesJSONObject() {
+		JSONObject typesJSONObject = _jsonFactory.createJSONObject();
+
+		for (DBType dbType : DBManagerUtil.getDBTypes()) {
+			DB db = DBManagerUtil.getDB(dbType, null);
+
+			Map<String, String> sqlTypeNames = db.getSQLTypeNames();
+
+			for (Map.Entry<String, String> entry : sqlTypeNames.entrySet()) {
+				JSONObject typeJSONObject = typesJSONObject.getJSONObject(
+					entry.getKey());
+
+				if (typeJSONObject == null) {
+					typeJSONObject = _jsonFactory.createJSONObject();
+
+					typesJSONObject.put(entry.getKey(), typeJSONObject);
+				}
+
+				typeJSONObject.put(dbType.getName(), entry.getValue());
+			}
+		}
+
+		return typesJSONObject;
 	}
 
 	private static final Object _NULL = org.json.JSONObject.NULL;

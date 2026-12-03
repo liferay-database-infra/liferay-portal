@@ -6,7 +6,11 @@
 package com.liferay.portal.upgrade.internal.release;
 
 import com.liferay.petra.string.StringBundler;
+import com.liferay.portal.dao.db.DBManagerImpl;
 import com.liferay.portal.json.JSONFactoryImpl;
+import com.liferay.portal.kernel.dao.db.DB;
+import com.liferay.portal.kernel.dao.db.DBManagerUtil;
+import com.liferay.portal.kernel.dao.db.DBType;
 import com.liferay.portal.kernel.db.DBResourceUtil;
 import com.liferay.portal.kernel.json.JSONArray;
 import com.liferay.portal.kernel.json.JSONFactoryUtil;
@@ -29,9 +33,13 @@ import java.io.File;
 
 import java.net.URL;
 
+import java.util.Arrays;
 import java.util.Collections;
+import java.util.Map;
+import java.util.Set;
 import java.util.TreeSet;
 
+import org.junit.After;
 import org.junit.Assert;
 import org.junit.Before;
 import org.junit.ClassRule;
@@ -55,6 +63,8 @@ public class UpgradeDescriberTest {
 
 	@Before
 	public void setUp() {
+		DBManagerUtil.setDBManager(new DBManagerImpl());
+
 		FileUtil fileUtil = new FileUtil();
 
 		fileUtil.setFile(new FileImpl());
@@ -62,6 +72,11 @@ public class UpgradeDescriberTest {
 		JSONFactoryUtil jsonFactoryUtil = new JSONFactoryUtil();
 
 		jsonFactoryUtil.setJSONFactory(new JSONFactoryImpl());
+	}
+
+	@After
+	public void tearDown() {
+		DBManagerUtil.setDBManager(null);
 	}
 
 	@Test
@@ -136,6 +151,54 @@ public class UpgradeDescriberTest {
 		Assert.assertEquals(
 			DBResourceUtil.parseCreateTableSQL(tablesSQL),
 			new TreeSet<>(tablesJSONObject.keySet()));
+	}
+
+	@Test
+	public void testDescribeWithTypes() throws Exception {
+		UpgradeDescriber upgradeDescriber = new UpgradeDescriber();
+
+		ReflectionTestUtil.setFieldValue(
+			upgradeDescriber, "_jsonFactory", new JSONFactoryImpl());
+		ReflectionTestUtil.setFieldValue(
+			upgradeDescriber, "_upgradeExecutor",
+			Mockito.mock(UpgradeExecutor.class));
+
+		JSONObject jsonObject = upgradeDescriber.describe(
+			Collections.emptySet(), true);
+
+		JSONObject typesJSONObject = jsonObject.getJSONObject("types");
+
+		Assert.assertEquals(
+			new TreeSet<>(
+				Arrays.asList(
+					"BIGDECIMAL", "BLOB", "BOOLEAN", "DATE", "DOUBLE",
+					"INTEGER", "LONG", "SBLOB", "STRING", "TEXT", "VARCHAR")),
+			new TreeSet<>(typesJSONObject.keySet()));
+
+		Set<DBType> dbTypes = DBManagerUtil.getDBTypes();
+
+		for (String key : typesJSONObject.keySet()) {
+			JSONObject typeJSONObject = typesJSONObject.getJSONObject(key);
+
+			Assert.assertEquals(
+				typeJSONObject.toString(), dbTypes.size(),
+				typeJSONObject.length());
+		}
+
+		for (DBType dbType : dbTypes) {
+			DB db = DBManagerUtil.getDB(dbType, null);
+
+			Map<String, String> sqlTypeNames = db.getSQLTypeNames();
+
+			for (Map.Entry<String, String> entry : sqlTypeNames.entrySet()) {
+				JSONObject typeJSONObject = typesJSONObject.getJSONObject(
+					entry.getKey());
+
+				Assert.assertEquals(
+					entry.getValue(),
+					typeJSONObject.getString(dbType.getName()));
+			}
+		}
 	}
 
 	@Test
