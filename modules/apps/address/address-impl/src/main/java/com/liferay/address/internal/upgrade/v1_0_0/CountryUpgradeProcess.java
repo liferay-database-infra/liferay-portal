@@ -12,7 +12,6 @@ import com.liferay.portal.kernel.dao.db.DB;
 import com.liferay.portal.kernel.dao.db.DBManagerUtil;
 import com.liferay.portal.kernel.dao.db.IndexMetadata;
 import com.liferay.portal.kernel.dao.jdbc.AutoBatchPreparedStatementUtil;
-import com.liferay.portal.kernel.instance.PortalInstancePool;
 import com.liferay.portal.kernel.json.JSONArray;
 import com.liferay.portal.kernel.json.JSONFactoryUtil;
 import com.liferay.portal.kernel.json.JSONObject;
@@ -25,11 +24,9 @@ import com.liferay.portal.kernel.model.CountryLocalization;
 import com.liferay.portal.kernel.model.Region;
 import com.liferay.portal.kernel.model.RegionLocalization;
 import com.liferay.portal.kernel.model.User;
-import com.liferay.portal.kernel.security.auth.CompanyThreadLocal;
 import com.liferay.portal.kernel.service.CompanyLocalService;
 import com.liferay.portal.kernel.upgrade.UpgradeProcess;
 import com.liferay.portal.kernel.upgrade.util.UpgradeProcessUtil;
-import com.liferay.portal.kernel.util.ArrayUtil;
 import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.kernel.uuid.PortalUUIDUtil;
 import com.liferay.portal.kernel.workflow.WorkflowConstants;
@@ -71,11 +68,12 @@ public class CountryUpgradeProcess extends UpgradeProcess {
 		List<IndexMetadata> indexMetadatas = _dropIndexes();
 
 		try {
+			List<Long> companyIds = new ArrayList<>();
+
+			_companyLocalService.forEachCompanyId(companyIds::add);
+
 			processConcurrently(
-				ArrayUtil.toArray(
-					CompanyThreadLocal.isLocked() ?
-						new long[] {CompanyThreadLocal.getCompanyId()} :
-							PortalInstancePool.getCompanyIds()),
+				companyIds.toArray(new Long[0]),
 				companyId -> {
 					try {
 						Company company = _companyLocalService.fetchCompany(

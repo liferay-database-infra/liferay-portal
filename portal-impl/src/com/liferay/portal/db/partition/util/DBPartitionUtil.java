@@ -25,6 +25,7 @@ import com.liferay.portal.kernel.dao.jdbc.DataSourceWrapper;
 import com.liferay.portal.kernel.dao.jdbc.util.ConnectionWrapper;
 import com.liferay.portal.kernel.dao.jdbc.util.StatementWrapper;
 import com.liferay.portal.kernel.dao.orm.QueryUtil;
+import com.liferay.portal.kernel.db.partition.DBPartition;
 import com.liferay.portal.kernel.exception.CompanyVirtualHostException;
 import com.liferay.portal.kernel.exception.CompanyWebIdException;
 import com.liferay.portal.kernel.exception.PortalException;
@@ -269,7 +270,9 @@ public class DBPartitionUtil {
 			return;
 		}
 
-		if (CompanyThreadLocal.isLocked()) {
+		if (DBPartition.isIteratingPartitions() ||
+			CompanyThreadLocal.isLocked()) {
+
 			unsafeConsumer.accept(CompanyThreadLocal.getCompanyId());
 
 			return;
@@ -289,8 +292,9 @@ public class DBPartitionUtil {
 			unsafeConsumer.accept(null);
 		}
 		else {
-			try (SafeCloseable safeCloseable = CompanyThreadLocal.lock(
-					_defaultCompanyId)) {
+			try (SafeCloseable safeCloseable =
+					DBPartition.setCompanyIdWithSafeCloseable(
+						_defaultCompanyId)) {
 
 				unsafeConsumer.accept(_defaultCompanyId);
 			}
@@ -300,8 +304,8 @@ public class DBPartitionUtil {
 					continue;
 				}
 
-				try (SafeCloseable safeCloseable = CompanyThreadLocal.lock(
-						companyId)) {
+				try (SafeCloseable safeCloseable =
+						DBPartition.setCompanyIdWithSafeCloseable(companyId)) {
 
 					unsafeConsumer.accept(companyId);
 				}
@@ -1481,8 +1485,9 @@ public class DBPartitionUtil {
 				unsafeConsumer.accept(null);
 			}
 			else {
-				try (SafeCloseable safeCloseable = CompanyThreadLocal.lock(
-						_defaultCompanyId)) {
+				try (SafeCloseable safeCloseable =
+						DBPartition.setCompanyIdWithSafeCloseable(
+							_defaultCompanyId)) {
 
 					unsafeConsumer.accept(_defaultCompanyId);
 				}
@@ -1493,7 +1498,7 @@ public class DBPartitionUtil {
 					}
 
 					try (SafeCloseable safeCloseable =
-							CompanyThreadLocal.setCompanyIdWithSafeCloseable(
+							DBPartition.setCompanyIdWithSafeCloseable(
 								companyId)) {
 
 						Future<Void> future = executorService.submit(

@@ -6,6 +6,7 @@
 package com.liferay.portal.kernel.security.auth;
 
 import com.liferay.petra.lang.SafeCloseable;
+import com.liferay.portal.kernel.db.partition.DBPartition;
 import com.liferay.portal.kernel.instance.PortalInstancePool;
 import com.liferay.portal.kernel.model.CompanyConstants;
 
@@ -20,6 +21,7 @@ public class CompanyInheritableThreadLocalCallable<T> implements Callable<T> {
 		_callable = callable;
 
 		_companyId = CompanyThreadLocal.getCompanyId();
+		_iteratingPartitions = DBPartition.isIteratingPartitions();
 	}
 
 	@Override
@@ -27,8 +29,12 @@ public class CompanyInheritableThreadLocalCallable<T> implements Callable<T> {
 		SafeCloseable safeCloseable = null;
 
 		try {
-			if ((_companyId == CompanyConstants.SYSTEM) ||
-				(_companyId == PortalInstancePool.getDefaultCompanyId())) {
+			if (_iteratingPartitions) {
+				safeCloseable = DBPartition.setCompanyIdWithSafeCloseable(
+					_companyId);
+			}
+			else if ((_companyId == CompanyConstants.SYSTEM) ||
+					 (_companyId == PortalInstancePool.getDefaultCompanyId())) {
 
 				safeCloseable =
 					CompanyThreadLocal.setCompanyIdWithSafeCloseable(
@@ -49,5 +55,6 @@ public class CompanyInheritableThreadLocalCallable<T> implements Callable<T> {
 
 	private final Callable<T> _callable;
 	private final Long _companyId;
+	private final boolean _iteratingPartitions;
 
 }

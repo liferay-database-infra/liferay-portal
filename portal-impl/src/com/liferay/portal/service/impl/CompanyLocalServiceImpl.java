@@ -793,6 +793,14 @@ public class CompanyLocalServiceImpl extends CompanyLocalServiceBaseImpl {
 			UnsafeConsumer<Company, E> unsafeConsumer)
 		throws E {
 
+		if (DBPartition.isIteratingPartitions()) {
+			unsafeConsumer.accept(
+				companyLocalService.fetchCompanyById(
+					CompanyThreadLocal.getCompanyId()));
+
+			return;
+		}
+
 		List<Company> companies = null;
 
 		if (!CompanyThreadLocal.isLocked()) {
@@ -846,6 +854,12 @@ public class CompanyLocalServiceImpl extends CompanyLocalServiceBaseImpl {
 	public <E extends Exception> void forEachCompanyId(
 			UnsafeConsumer<Long, E> unsafeConsumer)
 		throws E {
+
+		if (DBPartition.isIteratingPartitions()) {
+			unsafeConsumer.accept(CompanyThreadLocal.getCompanyId());
+
+			return;
+		}
 
 		long[] companyIds = null;
 
