@@ -14,6 +14,7 @@ import com.liferay.portal.db.partition.db.DBPartitionDB;
 import com.liferay.portal.db.partition.test.util.BaseDBPartitionTestCase;
 import com.liferay.portal.db.partition.util.DBPartitionUtil;
 import com.liferay.portal.kernel.dao.jdbc.DataAccess;
+import com.liferay.portal.kernel.db.partition.DBPartition;
 import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.instance.PortalInstancePool;
 import com.liferay.portal.kernel.messaging.Message;
@@ -26,8 +27,10 @@ import com.liferay.portal.kernel.scheduler.TimeUnit;
 import com.liferay.portal.kernel.scheduler.Trigger;
 import com.liferay.portal.kernel.scheduler.TriggerFactory;
 import com.liferay.portal.kernel.scheduler.messaging.SchedulerResponse;
+import com.liferay.portal.kernel.security.auth.CompanyInheritableThreadLocalCallable;
 import com.liferay.portal.kernel.security.auth.CompanyThreadLocal;
 import com.liferay.portal.kernel.service.ClassNameLocalService;
+import com.liferay.portal.kernel.service.CompanyLocalService;
 import com.liferay.portal.kernel.service.ResourceActionLocalService;
 import com.liferay.portal.kernel.test.ReflectionTestUtil;
 import com.liferay.portal.kernel.test.TestInfo;
@@ -54,6 +57,7 @@ import java.sql.ResultSet;
 import java.sql.Statement;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -891,6 +895,20 @@ public class DBPartitionUtilTest extends BaseDBPartitionTestCase {
 		Assert.assertEquals(_JOBS_COUNT, _getJobsCount(defaultPartitionName));
 	}
 
+	private void _assertCollapsed(Long companyId) throws Exception {
+		Assert.assertEquals(companyId, CompanyThreadLocal.getCompanyId());
+
+		Assert.assertTrue(DBPartition.isIteratingPartitions());
+		Assert.assertFalse(CompanyThreadLocal.isLocked());
+
+		List<Long> companyIds = new ArrayList<>();
+
+		_companyLocalService.forEachCompanyId(companyIds::add);
+		DBPartitionUtil.forEachCompanyId(companyIds::add);
+
+		Assert.assertEquals(Arrays.asList(companyId, companyId), companyIds);
+	}
+
 	private void _assertConnectionClosed(
 			String partitionName, UnsafeRunnable<Exception> unsafeRunnable)
 		throws Exception {
@@ -1174,15 +1192,29 @@ public class DBPartitionUtilTest extends BaseDBPartitionTestCase {
 	private void _testForEachCompanyId() throws Exception {
 		List<Long> companyIds = new CopyOnWriteArrayList<>();
 
-		DBPartitionUtil.forEachCompanyId(
-			companyId -> {
-				Assert.assertEquals(
-					companyId, CompanyThreadLocal.getCompanyId());
+		ExecutorService executorService = Executors.newSingleThreadExecutor();
 
-				Assert.assertTrue(CompanyThreadLocal.isLocked());
+		try {
+			DBPartitionUtil.forEachCompanyId(
+				companyId -> {
+					_assertCollapsed(companyId);
 
-				companyIds.add(companyId);
-			});
+					Future<Void> future = executorService.submit(
+						new CompanyInheritableThreadLocalCallable<>(
+							() -> {
+								_assertCollapsed(companyId);
+
+								return null;
+							}));
+
+					future.get();
+
+					companyIds.add(companyId);
+				});
+		}
+		finally {
+			executorService.shutdownNow();
+		}
 
 		Assert.assertEquals(
 			companyIds.toString(),
@@ -1203,6 +1235,9 @@ public class DBPartitionUtilTest extends BaseDBPartitionTestCase {
 
 	@Inject
 	private ClassNameLocalService _classNameLocalService;
+
+	@Inject
+	private CompanyLocalService _companyLocalService;
 
 	@Inject
 	private ResourceActionLocalService _resourceActionLocalService;

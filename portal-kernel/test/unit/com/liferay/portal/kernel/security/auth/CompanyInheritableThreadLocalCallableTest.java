@@ -6,9 +6,11 @@
 package com.liferay.portal.kernel.security.auth;
 
 import com.liferay.petra.lang.SafeCloseable;
+import com.liferay.portal.kernel.db.partition.DBPartition;
 import com.liferay.portal.kernel.instance.PortalInstancePool;
 import com.liferay.portal.kernel.model.CompanyConstants;
 
+import org.junit.After;
 import org.junit.Assert;
 import org.junit.Before;
 import org.junit.Test;
@@ -24,14 +26,19 @@ public class CompanyInheritableThreadLocalCallableTest {
 
 	@Before
 	public void setUp() {
-		MockedStatic<PortalInstancePool> portalInstancePoolMockedStatic =
-			Mockito.mockStatic(PortalInstancePool.class);
+		_portalInstancePoolMockedStatic = Mockito.mockStatic(
+			PortalInstancePool.class);
 
-		portalInstancePoolMockedStatic.when(
+		_portalInstancePoolMockedStatic.when(
 			PortalInstancePool::getDefaultCompanyId
 		).thenReturn(
 			1L
 		);
+	}
+
+	@After
+	public void tearDown() {
+		_portalInstancePoolMockedStatic.close();
 	}
 
 	@Test
@@ -39,6 +46,12 @@ public class CompanyInheritableThreadLocalCallableTest {
 		_test(1L, false);
 		_test(2L, true);
 		_test(CompanyConstants.SYSTEM, false);
+	}
+
+	@Test
+	public void testCallWhenIteratingPartitions() throws Exception {
+		_testCallWhenIteratingPartitions(1L);
+		_testCallWhenIteratingPartitions(2L);
 	}
 
 	private void _test(Long companyId, boolean locked) throws Exception {
@@ -58,5 +71,32 @@ public class CompanyInheritableThreadLocalCallableTest {
 				).call());
 		}
 	}
+
+	private void _testCallWhenIteratingPartitions(Long companyId)
+		throws Exception {
+
+		CompanyInheritableThreadLocalCallable<Long>
+			companyInheritableThreadLocalCallable = null;
+
+		try (SafeCloseable safeCloseable =
+				DBPartition.setCompanyIdWithSafeCloseable(companyId)) {
+
+			companyInheritableThreadLocalCallable =
+				new CompanyInheritableThreadLocalCallable<>(
+					() -> {
+						Assert.assertTrue(DBPartition.isIteratingPartitions());
+						Assert.assertFalse(CompanyThreadLocal.isLocked());
+
+						return CompanyThreadLocal.getCompanyId();
+					});
+		}
+
+		Assert.assertEquals(
+			companyId, companyInheritableThreadLocalCallable.call());
+
+		Assert.assertFalse(DBPartition.isIteratingPartitions());
+	}
+
+	private MockedStatic<PortalInstancePool> _portalInstancePoolMockedStatic;
 
 }
