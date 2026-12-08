@@ -14,6 +14,7 @@ import com.liferay.petra.lang.SafeCloseable;
 import com.liferay.petra.string.CharPool;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
+import com.liferay.portal.db.partition.util.DBPartitionUtil;
 import com.liferay.portal.kernel.instance.PortalInstancePool;
 import com.liferay.portal.kernel.model.Company;
 import com.liferay.portal.kernel.model.Portlet;
@@ -36,6 +37,9 @@ import com.liferay.portal.kernel.util.ProxyUtil;
 import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.kernel.util.WebKeys;
 import com.liferay.portal.osgi.web.portlet.container.test.util.PortletContainerTestUtil;
+import com.liferay.portal.test.log.LogCapture;
+import com.liferay.portal.test.log.LogEntry;
+import com.liferay.portal.test.log.LoggerTestUtil;
 import com.liferay.portal.test.rule.Inject;
 import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
 import com.liferay.portal.test.rule.PermissionCheckerMethodTestRule;
@@ -52,6 +56,7 @@ import java.io.InputStream;
 import java.io.PrintWriter;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.jar.Attributes;
@@ -209,6 +214,60 @@ public class PortletTrackerTest extends BasePortletContainerTestCase {
 			if (company != null) {
 				_companyLocalService.deleteCompany(company);
 			}
+		}
+	}
+
+	@Test
+	public void testLoadGetPortletsWhenIteratingPartitions() throws Exception {
+		Assume.assumeTrue(PropsValues.DATABASE_PARTITION_ENABLED);
+
+		try (LogCapture logCapture = LoggerTestUtil.configureLog4JLogger(
+				"com.liferay.portal.osgi.web.portlet.tracker.internal.osgi." +
+					"util.tracker.PortletTracker",
+				LoggerTestUtil.ERROR)) {
+
+			String portletName = RandomTestUtil.randomString();
+
+			DBPartitionUtil.forEachCompanyId(
+				companyId -> {
+					if (companyId != _company1.getCompanyId()) {
+						return;
+					}
+
+					setUpPortlet(
+						_internalClassTestPortlet,
+						HashMapDictionaryBuilder.<String, Object>put(
+							"com.liferay.portlet.display-category",
+							RandomTestUtil.randomString()
+						).build(),
+						portletName, false);
+				});
+
+			List<LogEntry> logEntries = logCapture.getLogEntries();
+
+			LogEntry logEntry = logEntries.get(0);
+
+			Throwable throwable = logEntry.getThrowable();
+
+			Assert.assertEquals(
+				StringBundler.concat(
+					"Unable to deploy portlet ", portletName,
+					" to every company while iterating database partitions"),
+				throwable.getMessage());
+
+			Assert.assertEquals(logEntries.toString(), 1, logEntries.size());
+
+			_assertPortletNotDeployed(_company1, portletName);
+			_assertPortletNotDeployed(_company2, portletName);
+		}
+		finally {
+			for (ServiceRegistration<?> serviceRegistration :
+					serviceRegistrations) {
+
+				serviceRegistration.unregister();
+			}
+
+			serviceRegistrations.clear();
 		}
 	}
 
