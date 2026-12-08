@@ -17,6 +17,7 @@ import com.liferay.portal.kernel.bean.BeanProperties;
 import com.liferay.portal.kernel.concurrent.SystemExecutorServiceUtil;
 import com.liferay.portal.kernel.configuration.Configuration;
 import com.liferay.portal.kernel.configuration.ConfigurationFactoryUtil;
+import com.liferay.portal.kernel.db.partition.DBPartition;
 import com.liferay.portal.kernel.dependency.manager.DependencyManagerSyncUtil;
 import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.exception.ResourceActionsException;
@@ -377,6 +378,18 @@ public class PortletTracker
 
 		try (SafeCloseable safeCloseable = ThreadContextClassLoaderUtil.swap(
 				bundleWiring.getClassLoader())) {
+
+			if ((serviceReference.getProperty("com.liferay.portlet.company") ==
+					null) &&
+				DBPartition.isIteratingPartitions() &&
+				(_companyLocalService.getCompaniesCount() > 1)) {
+
+				throw new UnsupportedOperationException(
+					StringBundler.concat(
+						"Unable to deploy portlet ", portletId,
+						" to every company while iterating database ",
+						"partitions"));
+			}
 
 			PortletApp portletApp = _createBundlePortletApp(
 				bundle, bundleClassLoader, serviceRegistrations);

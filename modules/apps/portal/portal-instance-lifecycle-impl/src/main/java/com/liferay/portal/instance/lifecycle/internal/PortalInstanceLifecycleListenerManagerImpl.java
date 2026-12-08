@@ -16,6 +16,7 @@ import com.liferay.portal.instance.lifecycle.EveryNodeEveryStartup;
 import com.liferay.portal.instance.lifecycle.PortalInstanceLifecycleListener;
 import com.liferay.portal.kernel.cluster.ClusterInvokeThreadLocal;
 import com.liferay.portal.kernel.cluster.Clusterable;
+import com.liferay.portal.kernel.db.partition.DBPartition;
 import com.liferay.portal.kernel.instance.lifecycle.PortalInstanceLifecycleManager;
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
@@ -28,6 +29,7 @@ import com.liferay.portal.kernel.transaction.TransactionConfig;
 import com.liferay.portal.kernel.transaction.TransactionInvokerUtil;
 import com.liferay.portal.kernel.transaction.Transactional;
 import com.liferay.portal.kernel.util.FileUtil;
+import com.liferay.portal.kernel.util.ListUtil;
 import com.liferay.portal.kernel.util.LocaleThreadLocal;
 
 import java.io.File;
@@ -37,8 +39,10 @@ import java.io.OutputStream;
 import java.nio.ByteBuffer;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -418,6 +422,20 @@ public class PortalInstanceLifecycleListenerManagerImpl
 				}
 			}
 
+			List<Company> companies = new ArrayList<>(_companies);
+
+			if (DBPartition.isIteratingPartitions() && !companies.isEmpty() &&
+				!Arrays.equals(
+					new long[] {CompanyThreadLocal.getCompanyId()},
+					ListUtil.toLongArray(companies, Company::getCompanyId))) {
+
+				_log.error(
+					"Unable to register " + portalInstanceLifecycleListener +
+						" while iterating database partitions");
+
+				return portalInstanceLifecycleListener;
+			}
+
 			try {
 				_companyLocalService.forEachCompany(
 					company -> {
@@ -440,7 +458,7 @@ public class PortalInstanceLifecycleListenerManagerImpl
 							throw new Exception(throwable);
 						}
 					},
-					new ArrayList<>(_companies));
+					companies);
 			}
 			catch (Exception exception) {
 				_log.error(exception);
