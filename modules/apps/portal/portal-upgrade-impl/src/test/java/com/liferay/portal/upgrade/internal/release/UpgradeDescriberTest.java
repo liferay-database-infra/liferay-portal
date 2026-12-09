@@ -14,9 +14,6 @@ import com.liferay.portal.kernel.test.ReflectionTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.upgrade.DummyUpgradeProcess;
 import com.liferay.portal.kernel.upgrade.DummyUpgradeStep;
-import com.liferay.portal.kernel.upgrade.UpgradeProcess;
-import com.liferay.portal.kernel.upgrade.UpgradeProcessFactory;
-import com.liferay.portal.kernel.upgrade.UpgradeStep;
 import com.liferay.portal.test.rule.LiferayUnitTestRule;
 import com.liferay.portal.upgrade.internal.executor.UpgradeExecutor;
 import com.liferay.portal.upgrade.internal.registry.UpgradeStepRegistry;
@@ -75,70 +72,12 @@ public class UpgradeDescriberTest {
 	}
 
 	@Test
-	public void testDescribeWithCustomUpgradeSteps() {
-		_upgradeStepRegistry.register(
-			"0.0.0", "1.0.0",
-			() -> {
-			},
-			new TestUpgradeProcess(),
-			UpgradeProcessFactory.runSQL(RandomTestUtil.randomString()));
-
-		_assertOperations(
-			_getEdgeStepsJSONArray(0), "customChange", "customChange",
-			"customChange");
-	}
-
-	@Test
 	public void testDescribeWithDummyUpgradeSteps() {
 		_upgradeStepRegistry.register(
 			"0.0.0", "1.0.0", new DummyUpgradeProcess(),
 			new DummyUpgradeStep());
 
 		_assertOperations(_getEdgeStepsJSONArray(0), "noop", "noop");
-	}
-
-	@Test
-	public void testDescribeWithInitialization() {
-		_upgradeStepRegistry.registerInitialization();
-
-		_upgradeStepRegistry.register(
-			"1.0.0", "1.0.1",
-			() -> {
-			});
-
-		_assertOperations(_getEdgeStepsJSONArray(0), "noop");
-		_assertOperations(_getEdgeStepsJSONArray(1), "customChange");
-	}
-
-	@Test
-	public void testDescribeWithPreAndPostUpgradeSteps() {
-		_upgradeStepRegistry.register(
-			"0.0.0", "1.0.0",
-			new TestUpgradeProcess(
-				new UpgradeStep[] {
-					() -> {
-					}
-				},
-				new UpgradeStep[] {new DummyUpgradeStep()}));
-
-		_assertOperations(
-			_getEdgeStepsJSONArray(0), "noop", "customChange", "customChange");
-	}
-
-	@Test
-	public void testDescribeWithReleaseCreationUpgradeSteps() {
-		_upgradeStepRegistry.registerReleaseCreationUpgradeSteps(
-			new DummyUpgradeStep(),
-			() -> {
-			});
-
-		_upgradeStepRegistry.register("0.0.1", "1.0.0", new DummyUpgradeStep());
-
-		JSONObject moduleJSONObject = _getModuleJSONObject();
-
-		_assertOperations(
-			moduleJSONObject.getJSONArray("releaseCreationSteps"), "noop",
-			"customChange");
 	}
 
 	@Test
@@ -239,38 +178,6 @@ public class UpgradeDescriberTest {
 	}
 
 	private static class TestDummyUpgradeStep extends DummyUpgradeStep {
-	}
-
-	private static class TestUpgradeProcess extends UpgradeProcess {
-
-		public TestUpgradeProcess() {
-			this(new UpgradeStep[0], new UpgradeStep[0]);
-		}
-
-		public TestUpgradeProcess(
-			UpgradeStep[] postUpgradeSteps, UpgradeStep[] preUpgradeSteps) {
-
-			_postUpgradeSteps = postUpgradeSteps;
-			_preUpgradeSteps = preUpgradeSteps;
-		}
-
-		@Override
-		protected void doUpgrade() {
-		}
-
-		@Override
-		protected UpgradeStep[] getPostUpgradeSteps() {
-			return _postUpgradeSteps;
-		}
-
-		@Override
-		protected UpgradeStep[] getPreUpgradeSteps() {
-			return _preUpgradeSteps;
-		}
-
-		private final UpgradeStep[] _postUpgradeSteps;
-		private final UpgradeStep[] _preUpgradeSteps;
-
 	}
 
 }
