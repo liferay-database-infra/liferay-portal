@@ -10,18 +10,22 @@ import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.dao.db.DB;
 import com.liferay.portal.kernel.dao.db.DBManagerUtil;
 import com.liferay.portal.kernel.dao.db.DBType;
+import com.liferay.portal.kernel.db.DBResourceUtil;
 import com.liferay.portal.kernel.json.JSONArray;
+import com.liferay.portal.kernel.json.JSONFactory;
 import com.liferay.portal.kernel.json.JSONObject;
 import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
 import com.liferay.portal.kernel.model.Release;
 import com.liferay.portal.kernel.model.ReleaseConstants;
+import com.liferay.portal.kernel.module.util.BundleUtil;
 import com.liferay.portal.kernel.service.ReleaseLocalService;
 import com.liferay.portal.kernel.upgrade.DummyUpgradeProcess;
 import com.liferay.portal.kernel.upgrade.DummyUpgradeStep;
 import com.liferay.portal.kernel.upgrade.UpgradeStep;
 import com.liferay.portal.kernel.util.ReleaseInfo;
+import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.kernel.util.Validator;
 import com.liferay.portal.upgrade.internal.executor.UpgradeExecutor;
 import com.liferay.portal.upgrade.internal.graph.ReleaseGraphManager;
@@ -37,9 +41,13 @@ import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 
+import org.osgi.framework.Bundle;
+import org.osgi.framework.BundleContext;
+import org.osgi.service.component.annotations.Activate;
 import org.osgi.service.component.annotations.Component;
 import org.osgi.service.component.annotations.Reference;
 
@@ -126,7 +134,7 @@ public class UpgradeDescriber {
 			DateTimeFormatter.ISO_INSTANT.format(
 				instant.truncatedTo(ChronoUnit.SECONDS))
 		).put(
-			"types", _NULL
+			"types", _getTypesJSONObject()
 		).put(
 			"uniqueIndexDuplicates", _NULL
 		);
@@ -152,6 +160,11 @@ public class UpgradeDescriber {
 		).put(
 			"releaseChanges", JSONUtil.putAll()
 		);
+	}
+
+	@Activate
+	protected void activate(BundleContext bundleContext) {
+		_bundleContext = bundleContext;
 	}
 
 	private String _getClassName(UpgradeStep upgradeStep) {
@@ -280,7 +293,7 @@ public class UpgradeDescriber {
 		).put(
 			"releaseCreationSteps", releaseCreationStepsJSONArray
 		).put(
-			"schema", _NULL
+			"schema", _getModuleSchemaJSONValue(bundleSymbolicName)
 		).put(
 			"schemaCreation", _NULL
 		).put(
@@ -294,6 +307,19 @@ public class UpgradeDescriber {
 		);
 	}
 
+	private Object _getModuleSchemaJSONValue(String bundleSymbolicName) {
+		Bundle bundle = BundleUtil.getBundle(
+			_bundleContext, bundleSymbolicName);
+
+		if (bundle == null) {
+			return _NULL;
+		}
+
+		return _getSchemaJSONValue(
+			DBResourceUtil.getModuleIndexesSQL(bundle),
+			DBResourceUtil.getModuleTablesSQL(bundle));
+	}
+
 	private JSONArray _getOperationsJSONArray(UpgradeStep upgradeStep) {
 		Class<?> clazz = upgradeStep.getClass();
 
@@ -304,6 +330,41 @@ public class UpgradeDescriber {
 		}
 
 		return JSONUtil.putAll(JSONUtil.put("type", "customChange"));
+	}
+
+	private Object _getSchemaJSONValue(String indexesSQL, String tablesSQL) {
+		if (tablesSQL == null) {
+			return _NULL;
+		}
+
+		JSONArray indexesJSONArray = JSONUtil.putAll();
+
+		if (indexesSQL != null) {
+			for (String line : StringUtil.splitLines(indexesSQL)) {
+				line = StringUtil.trim(line);
+
+				if (Validator.isNull(line)) {
+					continue;
+				}
+
+				indexesJSONArray.put(line);
+			}
+		}
+
+		Map<String, String> createTableSQLs =
+			DBResourceUtil.parseCreateTableSQLs(tablesSQL);
+
+		JSONObject tablesJSONObject = _jsonFactory.createJSONObject();
+
+		for (Map.Entry<String, String> entry : createTableSQLs.entrySet()) {
+			tablesJSONObject.put(entry.getKey(), entry.getValue());
+		}
+
+		return JSONUtil.put(
+			"indexes", indexesJSONArray
+		).put(
+			"tables", tablesJSONObject
+		);
 	}
 
 	private Object _getStateLabel(int state) {
@@ -366,10 +427,40 @@ public class UpgradeDescriber {
 		return jsonArray;
 	}
 
+	private JSONObject _getTypesJSONObject() {
+		JSONObject typesJSONObject = _jsonFactory.createJSONObject();
+
+		for (DBType dbType : DBManagerUtil.getDBTypes()) {
+			DB db = DBManagerUtil.getDB(dbType, null);
+
+			Map<String, String> sqlTypeNames = db.getSQLTypeNames();
+
+			for (Map.Entry<String, String> entry : sqlTypeNames.entrySet()) {
+				JSONObject typeJSONObject = typesJSONObject.getJSONObject(
+					entry.getKey());
+
+				if (typeJSONObject == null) {
+					typeJSONObject = _jsonFactory.createJSONObject();
+
+					typesJSONObject.put(entry.getKey(), typeJSONObject);
+				}
+
+				typeJSONObject.put(dbType.getName(), entry.getValue());
+			}
+		}
+
+		return typesJSONObject;
+	}
+
 	private static final Object _NULL = org.json.JSONObject.NULL;
 
 	private static final Log _log = LogFactoryUtil.getLog(
 		UpgradeDescriber.class);
+
+	private BundleContext _bundleContext;
+
+	@Reference
+	private JSONFactory _jsonFactory;
 
 	@Reference
 	private ReleaseLocalService _releaseLocalService;

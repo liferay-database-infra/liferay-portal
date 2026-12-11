@@ -133,6 +133,8 @@ public interface DB {
 
 	public Integer getSQLTypeDecimalDigits(String templateType);
 
+	public Map<String, String> getSQLTypeNames();
+
 	public Integer getSQLTypeSize(String templateType);
 
 	public String getTemplateBlob();
