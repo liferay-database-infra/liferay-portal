@@ -6,6 +6,9 @@
 package com.liferay.portal.kernel.db.partition;
 
 import com.liferay.counter.kernel.model.Counter;
+import com.liferay.petra.lang.CentralizedThreadLocal;
+import com.liferay.petra.lang.SafeCloseable;
+import com.liferay.portal.kernel.change.tracking.CTCollectionThreadLocal;
 import com.liferay.portal.kernel.model.ClassName;
 import com.liferay.portal.kernel.model.ResourceAction;
 import com.liferay.portal.kernel.model.ShardedModel;
@@ -29,6 +32,10 @@ public class DBPartition {
 		return true;
 	}
 
+	public static boolean isIteratingPartitions() {
+		return _iteratingPartitions.get();
+	}
+
 	public static boolean isPartitionedModel(Class<?> clazz) {
 		if (PropsValues.DATABASE_PARTITION_ENABLED &&
 			(ClassName.class.isAssignableFrom(clazz) ||
@@ -41,5 +48,23 @@ public class DBPartition {
 
 		return false;
 	}
+
+	public static SafeCloseable setCompanyIdWithSafeCloseable(long companyId) {
+		SafeCloseable companyIdSafeCloseable =
+			CompanyThreadLocal.setCompanyIdWithSafeCloseable(
+				companyId, CTCollectionThreadLocal.getCTCollectionId());
+		SafeCloseable iteratingPartitionsSafeCloseable =
+			_iteratingPartitions.setWithSafeCloseable(true);
+
+		return () -> {
+			iteratingPartitionsSafeCloseable.close();
+
+			companyIdSafeCloseable.close();
+		};
+	}
+
+	private static final CentralizedThreadLocal<Boolean> _iteratingPartitions =
+		new CentralizedThreadLocal<>(
+			DBPartition.class + "._iteratingPartitions", () -> Boolean.FALSE);
 
 }

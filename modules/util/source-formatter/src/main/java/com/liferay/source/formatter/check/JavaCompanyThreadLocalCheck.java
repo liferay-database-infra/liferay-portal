@@ -33,6 +33,8 @@ public class JavaCompanyThreadLocalCheck extends BaseFileCheck {
 		_checkMethodCall(
 			fileName, content,
 			"CompanyThreadLocal.setCompanyIdWithSafeCloseable");
+		_checkMethodCall(
+			fileName, content, "DBPartition.setCompanyIdWithSafeCloseable");
 
 		return content;
 	}
