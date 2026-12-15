@@ -237,10 +237,12 @@ echo "$(cut -d' ' -f1 $f.sha512)  $f" | sha512sum -c
 mkdir ${f%.tar.gz} && tar -xzf $f -C ${f%.tar.gz} && rm $f $f.sha512
 
 # 2. Compile the files that the branch changes.
-<skill-dir>/compile-against-bundle.sh <repo> <target> <branch> <bundles-dir>/${f%.tar.gz}/liferay-dxp
+<skill-dir>/compile-against-bundle.sh <repo> <ee-remote>/<target> <branch> <bundles-dir>/${f%.tar.gz}/liferay-dxp
 ```
 
-The script prints `COMPILES` or the javac errors. If an error names a package that the unchanged code also imports, the classpath misses a jar, and the patch is not at fault. Find the jar in the bundle and add it with `--extra-cp`. The script finds the OSGi component annotations jar by itself, because the bundle does not ship it. This check proves that the Java compiles. It does not prove the OSGi build (bnd, the baseline check) or the runtime behavior, so say that in the summary. On LPP-65959, on 2026-10-20, both patch branches for 2026.q1.12 compiled this way.
+The script prints `COMPILES` or the javac errors. If an error names a package that the unchanged code also imports, the classpath misses a jar, and the patch is not at fault. Find the jar in the bundle and add it with `--extra-cp`. The script finds the OSGi component annotations jar by itself, because the bundle does not ship it. This check proves that the Java compiles. It does not prove the OSGi build (bnd, the baseline check) or the runtime behavior, so say that in the summary. Pass the remote ref as the base, because a local `release-*` ref can be old.
+
+**Then always build and test the backport.** The compile is only a first check. Make a worktree off the target, run `ant all` in it, and run the tests of the fix on that bundle. Do not offer a compile only. On LPP-65959, on 2026-10-20, both patch branches for 2026.q1.12 compiled this way.
 
 ## Probe the Customer Build
 
