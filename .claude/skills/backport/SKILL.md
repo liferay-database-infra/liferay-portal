@@ -358,6 +358,7 @@ Option 2 deliberately introduces major bumps, which the API policy above rejects
 
 - A major semver change or a downgrade.
 - A self-revert inside the pull. Leave the commit out, or revert under a new ticket.
+- A `Revert "..."` commit, also when it reverts a commit of another ticket that is already on the target branch. Before the push, reword it: the title starts with the key of the pull and tells the result (`<KEY> Restore <thing>`). Remove the line `This reverts commit <sha>.`.
 - The original ticket not **Closed** on Jira, unless the backport is a unique fix. The pull stays open two workdays, then is rejected.
 - A ticket key that does not exist on Jira, usually a typo with an extra digit.
 - A commit message without a valid Jira project prefix (`APIO, ASAH, BLADE, CEREBRO, COMMERCE, CLDSVCS, FARO, IDE, LHC, LOOP, LPD, LPS, LRAC, LRCI, LRDCOM, LRDOCS, LRIS, LRQA, OAUTH2, RELEASE, SYNC, TR, WCM`).
