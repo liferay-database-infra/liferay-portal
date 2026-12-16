@@ -40,7 +40,14 @@ database.
    Find the cause before you go on.
 8. Go on with the compile of Verify, Probe the Customer Build, and Push the
    Branch. These steps use the Patcher branch.
-9. At the end, ask the user whether to remove the test worktree.
+9. Keep the test worktree and the test branch after the push. If Patcher
+   needs a change, the tests run there again. Patcher adds the fix in 10
+   minutes or less, so wait in the same run. When the user has sent the
+   forms, ask the user to confirm that the patch is done and ready in
+   Patcher. Only after that, remove the worktree and
+   delete the test branch with `git branch -D <KEYS>-<target>-test`. The fix
+   is on the Patcher branch, and the tests are on master. A release branch
+   does not need this step: its pull has the tests.
 
 ## Release branch: one branch
 
