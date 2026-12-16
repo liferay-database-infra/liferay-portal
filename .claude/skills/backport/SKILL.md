@@ -180,12 +180,9 @@ Fetch the target, detach onto it, and branch. The new branch is named `<TICKET>-
 
 **A patch version gets two branches: a local test branch with the tests, then the Patcher branch with only the fix.** Make the test branch first. Read `references/build-and-test.md` before the first pick.
 
-**`<TICKET>` is the LPD key of each fix that the branch holds, never the LPP.** One patch can serve more than one customer, so the customer ticket does not go in the name. If the branch holds more than one LPD, write all the keys in commit order. The separator depends on the target:
+**`<TICKET>` is the LPD key of each fix that the branch holds, never the LPP.** One patch can serve more than one customer, so the customer ticket does not go in the name. If the branch holds more than one LPD, write all the keys in commit order, with a hyphen between them, for both targets: `LPD-105885-LPD-103742-2026.q1.12` and `LPD-105885-LPD-103742-release-2026.q1`. The Patcher forms take the keys with commas, and the skill gives them in that form. The CI bot closes a release-branch pull when the sender branch name has a comma. It accepts letters, numbers, hyphens, underscores, and dots. This closed https://github.com/liferay/liferay-portal-ee/pull/41421 and https://github.com/liferay/liferay-portal-ee/pull/41422 on 2026-10-28.
 
-- **Patch version:** a comma and no space, `LPD-105885,LPD-103742-2026.q1.12`. Patcher Portal accepts it, and the keys are then easy to copy into the Content field of the fix.
-- **Release branch:** a hyphen, `LPD-105885-LPD-103742-release-2026.q1`. The CI bot closes a release-branch pull when the sender branch name has a comma. It accepts letters, numbers, hyphens, underscores, and dots. This closed https://github.com/liferay/liferay-portal-ee/pull/41421 and https://github.com/liferay/liferay-portal-ee/pull/41422 on 2026-10-28.
-
-Give the patch file the same name as the branch, with `.patch` at the end. If a fix can ship alone (for example a regression fix that another team owns), put it on its own branch off the same target: `LPD-106119-2026.q1.12`. This rule was set on 2026-10-20, on LPP-65959.
+**A patch version also gets a patch file, so that the fix can be copied.** Make it from the Patcher branch, never from the test branch: `git format-patch <target>..HEAD --stdout > <branch>.patch`, outside the checkout. A release-branch backport gets no patch file: its pull has the change. If a fix can ship alone (for example a regression fix that another team owns), put it on its own branch off the same target: `LPD-106119-2026.q1.12`. This rule was set on 2026-10-20, on LPP-65959.
 
 - **Patch version (tag)** - fetch the tag ref:
 
@@ -458,7 +455,7 @@ How the backport is delivered depends on the target:
 	Project Version:  2026.q1.12
 	Content:          LPD-105885,LPD-103742
 	Auto Fix:         off
-	Branch Name:      LPD-105885,LPD-103742-2026.q1.12
+	Branch Name:      LPD-105885-LPD-103742-2026.q1.12
 	GitHub URL:       git@github.com:<github-username>/liferay-portal-ee.git
 	Workaround:       off
 	```

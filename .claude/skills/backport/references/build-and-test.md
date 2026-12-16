@@ -8,12 +8,8 @@ A patch version gets two branches off the same target tag:
 
 | Branch | Content | Pushed |
 | --- | --- | --- |
-| `<KEYS>-<target>-test` | the fix, the tests, and the SF commits | no, it stays local |
+| `<TICKET>-<target>-test` | the fix, the tests, and the SF commits | no, it stays local |
 | `<TICKET>-<target>` | only the fix, for Patcher | yes |
-
-In the name of the test branch, `<KEYS>` has a hyphen between the keys, never
-a comma, because the name also gives the worktree, the bundle, and the
-database.
 
 1. Make the test branch off the target tag. Cherry-pick all the commits of
    Locate the Fix Commits in chronological order, with the test commits.
@@ -32,7 +28,7 @@ database.
    `packageinfo`:
 
    ```bash
-   git diff <KEYS>-<target>-test <TICKET>-<target> --name-only |
+   git diff <TICKET>-<target>-test <TICKET>-<target> --name-only |
    	grep -vE "bnd\.bnd$|packageinfo$|[Tt]est" || echo "only tests differ"
    ```
 
@@ -45,7 +41,7 @@ database.
    minutes or less, so wait in the same run. When the user has sent the
    forms, ask the user to confirm that the patch is done and ready in
    Patcher. Only after that, remove the worktree and
-   delete the test branch with `git branch -D <KEYS>-<target>-test`. The fix
+   delete the test branch with `git branch -D <TICKET>-<target>-test`. The fix
    is on the Patcher branch, and the tests are on master. A release branch
    does not need this step: its pull has the tests.
 
