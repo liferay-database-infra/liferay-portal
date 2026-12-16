@@ -122,6 +122,8 @@ Find every commit for the ticket, searching in this order and stopping at the fi
 
 1. **`brian/master`** - the fix often lands here before it syncs to `<ee-remote>/master`. `git fetch brian master`, then `git log brian/master --oneline --grep="<TICKET>"`.
 
+`liferay/liferay-portal` master and `<ee-remote>/master` move together: the stable job pushes both branches within minutes. Thus a fix that is not on `<ee-remote>/master` is not on `liferay/liferay-portal` master either. Only `brian/master` can have it before them.
+
 There are usually several commits (e.g. the fix plus a separate "Unit tests" commit, plus any "SF" source-formatter commits). List them all to the user and confirm before proceeding. Note the **chronological order** (oldest first) - cherry-picks must be applied in that order.
 
 **A build commit can carry the keys of tickets that you do not backport.** A build
