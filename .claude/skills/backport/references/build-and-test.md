@@ -53,7 +53,8 @@ database.
 
 A release-branch backport keeps one branch with the tests. Do the steps 2 to 5
 above on the backport branch itself, before the pull. The steps 6 to 9 do not
-apply.
+apply. After the tests, stop the bundle of the worktree. Keep the worktree for
+the changes of the review. Remove it when the pull merges.
 
 ## Run the tests
 

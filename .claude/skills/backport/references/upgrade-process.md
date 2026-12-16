@@ -74,7 +74,9 @@ Keep the ordering fact itself, since it is what makes the forward-path loss visi
 R=<repo>
 CP="$R/portal-kernel/classes:$R/modules/core/petra/petra-string/build/tmp/jar/com.liferay.petra.string-*.jar"
 # a harness calling Version.parseVersion(a).compareTo(Version.parseVersion(b))
-javac -cp "$CP" -d /tmp VT.java && java -cp "$CP:/tmp" VT 38.7.7.step-1 38.7.7
+D=$(mktemp -d)   # write VT.java in it
+javac -cp "$CP" -d "$D" "$D/VT.java" && java -cp "$CP:$D" VT 38.7.7.step-1 38.7.7
+rm -r "${D:?}"
 ```
 
 ## Check Every Upgrade Path, Not Just The One To Master
