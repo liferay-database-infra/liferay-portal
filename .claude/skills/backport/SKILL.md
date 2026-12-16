@@ -18,20 +18,20 @@ This skill exists for the manual fallback, and you only reach for it when the au
 
 Each run does these steps in this order. The user must see where the run is.
 
-1. Inputs
-2. Locate
-3. Branch: the test branch for a patch version, the backport branch for a release branch
-4. Build
-5. Tests
-6. test-plan
-7. Patcher branch
-8. Compile
-9. Probe
-10. Push
-11. Finalize
-12. Summary
+1. Resolve the ticket and the target
+2. Find the fix commits
+3. Make the test branch (patch version) or the backport branch (release branch)
+4. Build the worktree
+5. Run the tests of the fix
+6. Run test-plan
+7. Make the Patcher branch
+8. Compile against the release
+9. Probe the customer build
+10. Push the branches
+11. Open the pull or give the Patcher forms
+12. Report the summary
 
-At the start and at the end of each step, print one line: `Step 5/12 Tests: running 3 tests`, then `Step 5/12 Tests: done, 3 passed`. If a step is skipped or blocked, say why: `Step 7/12 Patcher branch: skipped, release branch target`.
+At the start and at the end of each step, print one line, on its own line: `Step 5/12 Run the tests of the fix: running 3 tests`, then `Step 5/12 Run the tests of the fix: done, 3 passed`. If a step is skipped or blocked, say why: `Step 7/12 Make the Patcher branch: skipped, release branch target`.
 
 ## Resolve the Inputs
 

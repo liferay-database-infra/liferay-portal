@@ -79,7 +79,7 @@ these conditions is true:
 - The fix registers an upgrade process.
 
 If no condition is true, skip `test-plan`. The progress line says why:
-`Step 6/12 test-plan: skipped, one module, no conflict`.
+`Step 6/12 Run test-plan: skipped, one module, no conflict`.
 
 ## Run test-plan against the target
 
