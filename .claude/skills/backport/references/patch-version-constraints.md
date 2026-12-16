@@ -9,7 +9,7 @@ These are two different deliverables, not two flavours of the same one. A **rele
 | Test changes | **no** |
 | `build.gradle` | yes |
 
-A patch version only ever exists to fix a **customer bug raised through an LPP**, so the tests are not wanted there in the first place. They stay on master and travel with the release-branch backport. **A patch carries only the solution.**
+A patch version only ever exists to fix a **customer bug raised through an LPP**, so the tests are not wanted there in the first place. They stay on master and travel with the release-branch backport. **A patch carries only the solution.** The tests still run before the push, on a local test branch, as `build-and-test.md` says.
 
 So when the target is a **patch version**, the cherry-pick is not simply "all the ticket's commits". Leave out the test commits, and leave out any commit that only bumps a `packageinfo` or edits a `bnd.bnd`. When the fix itself cannot avoid touching one of those, the patch cannot be delivered this way, so say so rather than submitting something that will fail opaquely.
 

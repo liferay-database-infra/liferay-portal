@@ -14,6 +14,25 @@ This skill exists for the manual fallback, and you only reach for it when the au
 
 **Two parts of this need reading before you touch the code.** When the change registers an upgrade process, the schema version is the whole job and picking it wrong silently loses upgrades on customer databases, so read Backporting an Upgrade Process first. Before pushing, read Backport Review Rules (LBM) for what gets a release-branch pull rejected outright, or Patch Version Constraints for the much narrower set of files a Patcher fix may touch.
 
+## Steps and Progress
+
+Each run does these steps in this order. The user must see where the run is.
+
+1. Inputs
+2. Locate
+3. Branch: the test branch for a patch version, the backport branch for a release branch
+4. Build
+5. Tests
+6. test-plan
+7. Patcher branch
+8. Compile
+9. Probe
+10. Push
+11. Finalize
+12. Summary
+
+At the start and at the end of each step, print one line: `Step 5/12 Tests: running 3 tests`, then `Step 5/12 Tests: done, 3 passed`. If a step is skipped or blocked, say why: `Step 7/12 Patcher branch: skipped, release branch target`.
+
 ## Resolve the Inputs
 
 Resolve two values from `${ARGUMENTS}`. Ask the user for whichever is missing.
@@ -158,6 +177,8 @@ too, so one level is not enough. On LPP-65959 this kept out:
 
 Fetch the target, detach onto it, and branch. The new branch is named `<TICKET>-<target>`.
 
+**A patch version gets two branches: a local test branch with the tests, then the Patcher branch with only the fix.** Make the test branch first. Read `references/build-and-test.md` before the first pick.
+
 **`<TICKET>` is the LPD key of each fix that the branch holds, never the LPP.** One patch can serve more than one customer, so the customer ticket does not go in the name. If the branch holds more than one LPD, write all the keys in commit order. The separator depends on the target:
 
 - **Patch version:** a comma and no space, `LPD-105885,LPD-103742-2026.q1.12`. Patcher Portal accepts it, and the keys are then easy to copy into the Content field of the fix.
@@ -195,7 +216,7 @@ Cherry-pick the commits from Locate the Fix Commits in chronological order (olde
 git cherry-pick <oldest-sha> <next-sha> ...
 ```
 
-**When the target is a patch version, do not cherry-pick the test commits**, and skip any `packageinfo` or `bnd.bnd` commit. See Patch Version Constraints below, since Patcher rejects those without saying why.
+**When the target is a patch version, the Patcher branch takes no test commits**, and no `packageinfo` or `bnd.bnd` commit. See Patch Version Constraints below, since Patcher rejects those without saying why. The tests go on the test branch only.
 
 Conflicts are expected for BPR backports - that failure is why the manual backport exists. When one occurs, resolve each hunk: read both sides against the original master change, and keep the intent of the fix. Do not stop at each conflict. Record it, continue, and create the branch. Then report all the conflicts together at the end, so the user decides on the finished branch. For each conflict, give:
 
@@ -242,7 +263,7 @@ mkdir ${f%.tar.gz} && tar -xzf $f -C ${f%.tar.gz} && rm $f $f.sha512
 
 The script prints `COMPILES` or the javac errors. If an error names a package that the unchanged code also imports, the classpath misses a jar, and the patch is not at fault. Find the jar in the bundle and add it with `--extra-cp`. The script finds the OSGi component annotations jar by itself, because the bundle does not ship it. This check proves that the Java compiles. It does not prove the OSGi build (bnd, the baseline check) or the runtime behavior, so say that in the summary. Pass the remote ref as the base, because a local `release-*` ref can be old.
 
-**Then always build and test the backport.** The compile is only a first check. Make a worktree off the target, run `ant all` in it, and run the tests of the fix on that bundle. Do not offer a compile only. On LPP-65959, on 2026-10-20, both patch branches for 2026.q1.12 compiled this way.
+**Then always build and test the backport.** The compile is only a first check. Do not offer a compile only. Read `references/build-and-test.md` for the steps, and for when to run `test-plan`.
 
 ## Probe the Customer Build
 
@@ -510,3 +531,5 @@ Report:
 - The delivery path taken: the PR link (BPR), or the Create Fix blocks and the build block (patch version).
 - The result of Probe the Customer Build, and each conflict fix branch with the reason for it.
 - Each Rebase Conflict fix and what was done for it.
+- The step list of Steps and Progress, with the state of each step: done, skipped and why, or blocked and why.
+- The test results, the `test-plan` result or why it was skipped, and the test branch and its worktree.
