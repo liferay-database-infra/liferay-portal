@@ -23,15 +23,14 @@ Each run does these steps in this order. The user must see where the run is.
 3. Make the test branch (patch version) or the backport branch (release branch)
 4. Build the worktree
 5. Run the tests of the fix
-6. Run test-plan
-7. Make the Patcher branch
-8. Compile against the release
-9. Probe the customer build
-10. Push the branches
-11. Open the pull or give the Patcher forms
-12. Report the summary
+6. Make the Patcher branch
+7. Compile against the release
+8. Probe the customer build
+9. Push the branches
+10. Open the pull or give the Patcher forms
+11. Report the summary
 
-At the start and at the end of each step, print one line, on its own line: `Step 5/12 Run the tests of the fix: running 3 tests`, then `Step 5/12 Run the tests of the fix: done, 3 passed`. If a step is skipped or blocked, say why: `Step 7/12 Make the Patcher branch: skipped, release branch target`.
+At the start and at the end of each step, print one line, on its own line: `Step 5/11 Run the tests of the fix: running 3 tests`, then `Step 5/11 Run the tests of the fix: done, 3 passed`. If a step is skipped or blocked, say why: `Step 6/11 Make the Patcher branch: skipped, release branch target`.
 
 ## Resolve the Inputs
 
@@ -265,7 +264,7 @@ mkdir ${f%.tar.gz} && tar -xzf $f -C ${f%.tar.gz} && rm $f $f.sha512
 
 The script prints `COMPILES` or the javac errors. If an error names a package that the unchanged code also imports, the classpath misses a jar, and the patch is not at fault. Find the jar in the bundle and add it with `--extra-cp`. The script finds the OSGi component annotations jar by itself, because the bundle does not ship it. This check proves that the Java compiles. It does not prove the OSGi build (bnd, the baseline check) or the runtime behavior, so say that in the summary. Pass the remote ref as the base, because a local `release-*` ref can be old.
 
-**Then always build and test the backport.** The compile is only a first check. Do not offer a compile only. Read `references/build-and-test.md` for the steps, and for when to run `test-plan`.
+**Then always build and test the backport.** The compile is only a first check. Do not offer a compile only. Read `references/build-and-test.md` for the steps.
 
 ## Probe the Customer Build
 
@@ -534,4 +533,4 @@ Report:
 - The result of Probe the Customer Build, and each conflict fix branch with the reason for it.
 - Each Rebase Conflict fix and what was done for it.
 - The step list of Steps and Progress, with the state of each step: done, skipped and why, or blocked and why.
-- The test results, the `test-plan` result or why it was skipped, and the test branch and its worktree.
+- The test results, and the test branch and its worktree.
