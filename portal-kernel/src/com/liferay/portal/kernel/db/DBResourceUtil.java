@@ -10,6 +10,7 @@ import com.liferay.osgi.service.tracker.collections.list.ServiceTrackerListFacto
 import com.liferay.petra.concurrent.DCLSingleton;
 import com.liferay.petra.string.CharPool;
 import com.liferay.petra.string.StringBundler;
+import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.dao.db.IndexMetadata;
 import com.liferay.portal.kernel.dao.db.IndexMetadataFactoryUtil;
 import com.liferay.portal.kernel.exception.PortalException;
@@ -331,6 +332,32 @@ public class DBResourceUtil {
 		return tableNames;
 	}
 
+	public static Map<String, String> parseCreateTableSQLs(
+		String createTableSQL) {
+
+		Map<String, String> createTableSQLs = new TreeMap<>(
+			String.CASE_INSENSITIVE_ORDER);
+
+		if (createTableSQL == null) {
+			return createTableSQLs;
+		}
+
+		Matcher matcher = _createTableColumnsPattern.matcher(createTableSQL);
+
+		while (matcher.find()) {
+			Matcher whitespaceMatcher = _whitespacePattern.matcher(
+				StringUtil.trim(matcher.group(2)));
+
+			createTableSQLs.put(
+				matcher.group(1),
+				StringBundler.concat(
+					"create table ", matcher.group(1), " (",
+					whitespaceMatcher.replaceAll(StringPool.SPACE), ");"));
+		}
+
+		return createTableSQLs;
+	}
+
 	private static List<Bundle> _getLiferayServiceBundles() {
 		List<Bundle> bundles = new ArrayList<>();
 
@@ -603,5 +630,6 @@ public class DBResourceUtil {
 		"WorkflowMetricsSLADefinition");
 	private static final DCLSingleton<ServiceTrackerList<DBResourceProvider>>
 		_serviceTrackerListDCLSingleton = new DCLSingleton<>();
+	private static final Pattern _whitespacePattern = Pattern.compile("\\s+");
 
 }
