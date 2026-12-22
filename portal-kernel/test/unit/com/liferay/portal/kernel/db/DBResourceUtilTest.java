@@ -325,6 +325,47 @@ public class DBResourceUtilTest {
 		Assert.assertTrue(tableNames.isEmpty());
 	}
 
+	@Test
+	public void testParseCreateTableSQLs() {
+		Map<String, String> createTableSQLs =
+			DBResourceUtil.parseCreateTableSQLs(
+				StringBundler.concat(
+					"create table Company (\n",
+					"\tcompanyId LONG not null primary key,\n",
+					"\tmvccVersion LONG default 0 not null\n);\n\n",
+					"create table VirtualHost (\n",
+					"\tctCollectionId LONG default 0 not null,\n",
+					"\tvirtualHostId LONG not null,\n",
+					"\tprimary key (virtualHostId, ctCollectionId)\n);\n",
+					"create table TestTable (testTableId LONG not null ",
+					"primary key, column1 NUMERIC(13,4) null);"));
+
+		Assert.assertEquals(
+			"create table Company (companyId LONG not null primary key, " +
+				"mvccVersion LONG default 0 not null);",
+			createTableSQLs.get("Company"));
+		Assert.assertEquals(
+			"create table TestTable (testTableId LONG not null primary key, " +
+				"column1 NUMERIC(13,4) null);",
+			createTableSQLs.get("TestTable"));
+		Assert.assertEquals(
+			StringBundler.concat(
+				"create table VirtualHost (ctCollectionId LONG default 0 not ",
+				"null, virtualHostId LONG not null, primary key ",
+				"(virtualHostId, ctCollectionId));"),
+			createTableSQLs.get("VirtualHost"));
+		Assert.assertEquals(
+			createTableSQLs.toString(), 3, createTableSQLs.size());
+	}
+
+	@Test
+	public void testParseCreateTableSQLsWhenSQLIsNull() {
+		Map<String, String> createTableSQLs =
+			DBResourceUtil.parseCreateTableSQLs(null);
+
+		Assert.assertTrue(createTableSQLs.isEmpty());
+	}
+
 	private void _assertIndexMetadata(
 		String[] expectedColumnNames, String expectedIndexName,
 		boolean expectedUnique, IndexMetadata indexMetadata) {
