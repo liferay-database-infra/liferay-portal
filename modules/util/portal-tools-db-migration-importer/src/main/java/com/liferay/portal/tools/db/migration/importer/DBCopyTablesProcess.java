@@ -340,6 +340,25 @@ public class DBCopyTablesProcess {
 					customColumnInfosMap.get(entry.getKey()));
 				_customTableNames.add(entry.getKey());
 			}
+
+			List<String> createRulesSQLs = new ArrayList<>();
+
+			try (ResultSet resultSet = statement.executeQuery(
+					"select table_name, column_name from " +
+						"information_schema.columns where table_schema = " +
+							"current_schema() and data_type = 'oid'")) {
+
+				while (resultSet.next()) {
+					createRulesSQLs.add(
+						PostgreSQLJDBCUtil.getCreateRulesSQL(
+							resultSet.getString("table_name"),
+							resultSet.getString("column_name")));
+				}
+			}
+
+			for (String createRulesSQL : createRulesSQLs) {
+				statement.executeUpdate(createRulesSQL);
+			}
 		}
 
 		_targetColumnNamesMap.clear();
