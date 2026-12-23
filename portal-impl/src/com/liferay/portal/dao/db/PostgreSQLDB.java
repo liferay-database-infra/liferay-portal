@@ -9,6 +9,7 @@ import com.liferay.petra.io.unsync.UnsyncBufferedReader;
 import com.liferay.petra.io.unsync.UnsyncStringReader;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
+import com.liferay.portal.dao.jdbc.postgresql.PostgreSQLJDBCUtil;
 import com.liferay.portal.kernel.dao.db.DBType;
 import com.liferay.portal.kernel.dao.db.Index;
 import com.liferay.portal.kernel.util.HashMapBuilder;
@@ -36,29 +37,6 @@ import java.util.regex.Pattern;
  * @author Ganesh Ram
  */
 public class PostgreSQLDB extends BaseDB {
-
-	public static String getCreateRulesSQL(
-		String tableName, String columnName) {
-
-		return StringBundler.concat(
-			"create or replace rule delete_",
-			StringUtil.replace(tableName, '.', '_'), StringPool.UNDERLINE,
-			columnName, " as on delete to ", tableName,
-			" do also select case when exists(select 1 from ",
-			"pg_catalog.pg_largeobject_metadata where (oid = old.", columnName,
-			")) then lo_unlink(old.", columnName, ") end from ", tableName,
-			" where ", tableName, StringPool.PERIOD, columnName, " = old.",
-			columnName, ";\ncreate or replace rule update_",
-			StringUtil.replace(tableName, '.', '_'), StringPool.UNDERLINE,
-			columnName, " as on update to ", tableName, " where old.",
-			columnName, " is distinct from new.", columnName, " and old.",
-			columnName,
-			" is not null do also select case when exists(select 1 from ",
-			"pg_catalog.pg_largeobject_metadata where (oid = old.", columnName,
-			")) then lo_unlink(old.", columnName, ") end from ", tableName,
-			" where ", tableName, StringPool.PERIOD, columnName, " = old.",
-			columnName, StringPool.SEMICOLON);
-	}
 
 	public PostgreSQLDB(int majorVersion, int minorVersion) {
 		super(DBType.POSTGRESQL, majorVersion, minorVersion);
@@ -499,7 +477,8 @@ public class PostgreSQLDB extends BaseDB {
 
 						createRulesSQLSB.append(StringPool.NEW_LINE);
 						createRulesSQLSB.append(
-							getCreateRulesSQL(tableName, tokens[0]));
+							PostgreSQLJDBCUtil.getCreateRulesSQL(
+								tableName, tokens[0]));
 						createRulesSQLSB.append(StringPool.NEW_LINE);
 					}
 				}

@@ -9,7 +9,7 @@ import com.liferay.petra.lang.CentralizedThreadLocal;
 import com.liferay.petra.lang.SafeCloseable;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
-import com.liferay.portal.dao.db.PostgreSQLDB;
+import com.liferay.portal.dao.jdbc.postgresql.PostgreSQLJDBCUtil;
 import com.liferay.portal.kernel.dao.db.DB;
 import com.liferay.portal.kernel.dao.db.DBManagerUtil;
 import com.liferay.portal.kernel.dao.db.IndexMetadata;
@@ -116,7 +116,7 @@ public class DBPartitionPostgreSQLDB implements DBPartitionDB {
 					}
 
 					rules.add(
-						PostgreSQLDB.getCreateRulesSQL(
+						PostgreSQLJDBCUtil.getCreateRulesSQL(
 							StringBundler.concat(
 								partitionName, StringPool.PERIOD,
 								ruleTableColumn[0]),

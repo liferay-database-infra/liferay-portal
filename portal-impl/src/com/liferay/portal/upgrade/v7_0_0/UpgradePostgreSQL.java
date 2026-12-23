@@ -5,7 +5,7 @@
 
 package com.liferay.portal.upgrade.v7_0_0;
 
-import com.liferay.portal.dao.db.PostgreSQLDB;
+import com.liferay.portal.dao.jdbc.postgresql.PostgreSQLJDBCUtil;
 import com.liferay.portal.kernel.dao.db.DBManagerUtil;
 import com.liferay.portal.kernel.dao.db.DBType;
 import com.liferay.portal.kernel.upgrade.UpgradeProcess;
@@ -44,7 +44,7 @@ public class UpgradePostgreSQL extends UpgradeProcess {
 
 				try (PreparedStatement preparedStatement =
 						connection.prepareStatement(
-							PostgreSQLDB.getCreateRulesSQL(
+							PostgreSQLJDBCUtil.getCreateRulesSQL(
 								tableName, columnName))) {
 
 					preparedStatement.executeUpdate();
