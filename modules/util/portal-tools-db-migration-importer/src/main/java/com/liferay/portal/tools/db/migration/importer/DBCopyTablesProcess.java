@@ -1003,7 +1003,7 @@ public class DBCopyTablesProcess {
 			}
 
 			if (targetType == Types.BIGINT) {
-				preparedStatement.setLong(index, value.longValue());
+				preparedStatement.setLong(index, value.longValueExact());
 
 				return;
 			}
@@ -1015,7 +1015,7 @@ public class DBCopyTablesProcess {
 			}
 
 			if (targetType == Types.INTEGER) {
-				preparedStatement.setInt(index, value.intValue());
+				preparedStatement.setInt(index, value.intValueExact());
 
 				return;
 			}
