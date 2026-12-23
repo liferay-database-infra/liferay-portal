@@ -6,7 +6,7 @@
 package com.liferay.portal.upgrade.data.cleanup.test;
 
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
-import com.liferay.portal.dao.db.PostgreSQLDB;
+import com.liferay.portal.dao.jdbc.postgresql.PostgreSQLJDBCUtil;
 import com.liferay.portal.kernel.dao.db.DBManagerUtil;
 import com.liferay.portal.kernel.dao.db.DBType;
 import com.liferay.portal.kernel.dao.jdbc.DataAccess;
@@ -66,7 +66,7 @@ public class PostgreSQLRuleDataCleanupPreupgradeProcessTest
 	public void testUpgrade() throws Exception {
 		runSQL(
 			StringUtil.replace(
-				PostgreSQLDB.getCreateRulesSQL("TestTable", "data_"),
+				PostgreSQLJDBCUtil.getCreateRulesSQL("TestTable", "data_"),
 				"pg_largeobject_metadata where (oid",
 				"pg_largeobject where (loid"));
 
