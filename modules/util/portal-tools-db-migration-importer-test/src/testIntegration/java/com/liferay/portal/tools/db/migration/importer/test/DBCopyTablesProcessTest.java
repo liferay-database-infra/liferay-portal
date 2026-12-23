@@ -32,6 +32,8 @@ import com.liferay.portal.tools.db.migration.importer.jdbc.AutoBatchPreparedStat
 
 import java.io.PrintStream;
 
+import java.math.BigDecimal;
+
 import java.sql.BatchUpdateException;
 import java.sql.Connection;
 import java.sql.DatabaseMetaData;
@@ -469,6 +471,21 @@ public class DBCopyTablesProcessTest {
 	}
 
 	@Test
+	@TestInfo("LPD-123612")
+	public void testCopyTableWithDecimalValue() throws Exception {
+		_testCopyTableWithDecimalValue(
+			Integer.MAX_VALUE, "INTEGER", new BigDecimal(Integer.MAX_VALUE));
+		_testCopyTableWithInvalidDecimalValue(
+			"INTEGER", new BigDecimal("2147483648"));
+		_testCopyTableWithInvalidDecimalValue("INTEGER", new BigDecimal("1.5"));
+		_testCopyTableWithDecimalValue(
+			Long.MAX_VALUE, "LONG", new BigDecimal(Long.MAX_VALUE));
+		_testCopyTableWithInvalidDecimalValue(
+			"LONG", new BigDecimal("9223372036854775808"));
+		_testCopyTableWithInvalidDecimalValue("LONG", new BigDecimal("1.5"));
+	}
+
+	@Test
 	@TestInfo("LPD-118474")
 	public void testCopyTableWithInvalidValue() throws Exception {
 		_createTable(
@@ -477,18 +494,7 @@ public class DBCopyTablesProcessTest {
 
 		_insertValues(new Object[] {RandomTestUtil.randomString()});
 
-		try {
-			_copyTable();
-
-			Assert.fail();
-		}
-		catch (Exception exception) {
-			Assert.assertEquals(
-				StringBundler.concat(
-					"Unable to copy column ", _normalizeName("testColumn"),
-					" of table ", _sourceTableName, " in the default schema"),
-				exception.getMessage());
-		}
+		_assertCopyTableFails();
 	}
 
 	@Test
@@ -1067,6 +1073,21 @@ public class DBCopyTablesProcessTest {
 		}
 	}
 
+	private void _assertCopyTableFails() throws Exception {
+		try {
+			_copyTable();
+
+			Assert.fail();
+		}
+		catch (Exception exception) {
+			Assert.assertEquals(
+				StringBundler.concat(
+					"Unable to copy column ", _normalizeName("testColumn"),
+					" of table ", _sourceTableName, " in the default schema"),
+				exception.getMessage());
+		}
+	}
+
 	private void _assertValues(
 			String columnName, Function<Object, Object> expectedFunction,
 			Object[] expectedValues, Function<Object, Object> getFunction)
@@ -1204,6 +1225,40 @@ public class DBCopyTablesProcessTest {
 		_copyTable();
 
 		_assertValues("testColumn", expectedFunction, values, getFunction);
+	}
+
+	private void _testCopyTableWithDecimalValue(
+			Object expectedValue, String type, BigDecimal value)
+		throws Exception {
+
+		_createTable(
+			"create table TestTable (id INTEGER, testColumn NUMERIC(30, 1))",
+			"create table TestTable (id INTEGER, testColumn " + type + ")");
+
+		_insertValues(new Object[] {value});
+
+		_copyTable();
+
+		_assertValues(
+			"testColumn", Function.identity(), new Object[] {expectedValue},
+			Function.identity());
+
+		tearDown();
+	}
+
+	private void _testCopyTableWithInvalidDecimalValue(
+			String type, BigDecimal value)
+		throws Exception {
+
+		_createTable(
+			"create table TestTable (id INTEGER, testColumn NUMERIC(30, 1))",
+			"create table TestTable (id INTEGER, testColumn " + type + ")");
+
+		_insertValues(new Object[] {value});
+
+		_assertCopyTableFails();
+
+		tearDown();
 	}
 
 	private void _testInPartition(UnsafeRunnable<Exception> unsafeRunnable)
