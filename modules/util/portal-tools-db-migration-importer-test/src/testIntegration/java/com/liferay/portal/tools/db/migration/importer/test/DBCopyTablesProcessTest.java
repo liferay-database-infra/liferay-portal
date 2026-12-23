@@ -1262,9 +1262,9 @@ public class DBCopyTablesProcessTest {
 
 		_assertColumnType("testColumn", "oid");
 
-		List<Long> largeObjectIds = new ArrayList<>();
-
 		try (Connection connection = _targetDataSource.getConnection()) {
+			List<Long> largeObjectIds = new ArrayList<>();
+
 			try (PreparedStatement preparedStatement =
 					connection.prepareStatement(
 						"select testColumn from " + _targetTableName +
