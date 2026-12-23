@@ -6,7 +6,7 @@
 package com.liferay.portal.upgrade.data.cleanup;
 
 import com.liferay.petra.string.StringBundler;
-import com.liferay.portal.dao.db.PostgreSQLDB;
+import com.liferay.portal.dao.jdbc.postgresql.PostgreSQLJDBCUtil;
 import com.liferay.portal.kernel.dao.db.DBManagerUtil;
 import com.liferay.portal.kernel.dao.db.DBType;
 import com.liferay.portal.kernel.log.Log;
@@ -42,7 +42,9 @@ public class PostgreSQLRuleDataCleanupPreupgradeProcess
 				String tableName = resultSet.getString("tablename");
 				String columnName = resultSet.getString("columnname");
 
-				runSQL(PostgreSQLDB.getCreateRulesSQL(tableName, columnName));
+				runSQL(
+					PostgreSQLJDBCUtil.getCreateRulesSQL(
+						tableName, columnName));
 
 				if (_log.isInfoEnabled()) {
 					_log.info(

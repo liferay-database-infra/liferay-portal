@@ -9,7 +9,7 @@ import com.liferay.petra.function.transform.TransformUtil;
 import com.liferay.petra.string.CharPool;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
-import com.liferay.portal.dao.db.PostgreSQLDB;
+import com.liferay.portal.dao.jdbc.postgresql.PostgreSQLJDBCUtil;
 import com.liferay.portal.db.partition.db.DBPartitionPostgreSQLDB;
 import com.liferay.portal.db.partition.util.DBPartitionUtil;
 import com.liferay.portal.kernel.dao.db.DBInspector;
@@ -163,7 +163,7 @@ public class DBPartitionSQLProvider extends BaseSQLProvider {
 		for (List<String> ruleTableColumn : _rulesTableColumn) {
 			sb.append(StringPool.NEW_LINE);
 			sb.append(
-				PostgreSQLDB.getCreateRulesSQL(
+				PostgreSQLJDBCUtil.getCreateRulesSQL(
 					StringBundler.concat(
 						_partitionName, StringPool.PERIOD,
 						ruleTableColumn.get(0)),
