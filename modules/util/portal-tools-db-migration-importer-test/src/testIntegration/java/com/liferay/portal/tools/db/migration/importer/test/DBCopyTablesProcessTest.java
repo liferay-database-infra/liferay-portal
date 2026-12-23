@@ -471,22 +471,7 @@ public class DBCopyTablesProcessTest {
 	}
 
 	@Test
-	@TestInfo("LPD-123612")
-	public void testCopyTableWithDecimalValue() throws Exception {
-		_testCopyTableWithDecimalValue(
-			Integer.MAX_VALUE, "INTEGER", new BigDecimal(Integer.MAX_VALUE));
-		_testCopyTableWithInvalidDecimalValue(
-			"INTEGER", new BigDecimal("2147483648"));
-		_testCopyTableWithInvalidDecimalValue("INTEGER", new BigDecimal("1.5"));
-		_testCopyTableWithDecimalValue(
-			Long.MAX_VALUE, "LONG", new BigDecimal(Long.MAX_VALUE));
-		_testCopyTableWithInvalidDecimalValue(
-			"LONG", new BigDecimal("9223372036854775808"));
-		_testCopyTableWithInvalidDecimalValue("LONG", new BigDecimal("1.5"));
-	}
-
-	@Test
-	@TestInfo("LPD-118474")
+	@TestInfo({"LPD-118474", "LPD-123612"})
 	public void testCopyTableWithInvalidValue() throws Exception {
 		_createTable(
 			"create table TestTable (id INTEGER, testColumn VARCHAR(75))",
@@ -495,6 +480,19 @@ public class DBCopyTablesProcessTest {
 		_insertValues(new Object[] {RandomTestUtil.randomString()});
 
 		_assertCopyTableFails();
+
+		tearDown();
+
+		_testCopyTableWithDecimalValue(
+			Integer.MAX_VALUE, "INTEGER", new BigDecimal(Integer.MAX_VALUE));
+		_testCopyTableWithInvalidDecimalValue("INTEGER", new BigDecimal("1.5"));
+		_testCopyTableWithInvalidDecimalValue(
+			"INTEGER", new BigDecimal("2147483648"));
+		_testCopyTableWithDecimalValue(
+			Long.MAX_VALUE, "LONG", new BigDecimal(Long.MAX_VALUE));
+		_testCopyTableWithInvalidDecimalValue("LONG", new BigDecimal("1.5"));
+		_testCopyTableWithInvalidDecimalValue(
+			"LONG", new BigDecimal("9223372036854775808"));
 	}
 
 	@Test
