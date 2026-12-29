@@ -1,5 +1,7 @@
 # Backporting an Upgrade Process
 
+**If the fix registers a step in the registrator of a module, read `references/module-schema.md` first.** It decides the number of a module. The text below is about the portal schema.
+
 Applies whenever the cherry-pick touches `PortalUpgradeProcessRegistryImpl` or a module's upgrade step registrator. The registry conflict is expected, because the target lacks everything master added after the branch point. Choosing the schema version is the whole job here, and getting it wrong silently loses upgrades on a customer's database. Never just copy master's number, and never renumber entries the target already has.
 
 ## The Mechanism That Decides Everything
