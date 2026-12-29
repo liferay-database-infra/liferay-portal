@@ -9,8 +9,8 @@ usage() {
 	cat <<'EOF'
 Usage: patcher-build-probe.sh [--remote <remote>] [--all-fixes] [--without <keys or fix tags>] <repo> <target> <build> <branch>
 
-<build> is the Patcher branch of the build: the tag fix-pack-fix-<buildId>, the
-build ID alone, or a GitHub compare URL <target>...fix-pack-fix-<buildId>. The
+<build> is the Patcher branch of the build: the tag fix-pack-fix-<fixId>, the
+fix ID alone, or a GitHub compare URL <target>...fix-pack-fix-<fixId>. The
 tag is the target tag with each fix of the build merged in. The script fetches
 the tag from <remote> (default: the remote that points at
 liferay/liferay-portal-ee, else upstream), then:

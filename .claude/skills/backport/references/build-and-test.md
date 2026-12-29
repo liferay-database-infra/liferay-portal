@@ -45,6 +45,10 @@ A patch version gets two branches off the same target tag:
    is on the Patcher branch, and the tests are on master. A release branch
    does not need this step: its pull has the tests.
 
+## The patch file
+
+**A patch version also gets a patch file, so that the fix can be copied.** Make it from the Patcher branch, never from the test branch: `git format-patch <target>..HEAD --stdout > <branch>.patch`, outside the checkout. A release-branch backport gets no patch file: its pull has the change.
+
 ## Release branch: one branch
 
 A release-branch backport keeps one branch with the tests. Do the steps 2 to 5
