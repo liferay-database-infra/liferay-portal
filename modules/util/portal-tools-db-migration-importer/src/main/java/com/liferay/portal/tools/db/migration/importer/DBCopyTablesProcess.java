@@ -81,6 +81,7 @@ public class DBCopyTablesProcess {
 		String partitionName, DataSource sourceDataSource,
 		DataSource targetDataSource) {
 
+		_partitionName = partitionName;
 		_sourceDataSource = sourceDataSource;
 		_targetDataSource = targetDataSource;
 
@@ -349,10 +350,16 @@ public class DBCopyTablesProcess {
 							"current_schema() and data_type = 'oid'")) {
 
 				while (resultSet.next()) {
+					String tableName = resultSet.getString("table_name");
+
+					if (_partitionName != null) {
+						tableName = StringBundler.concat(
+							_partitionName, StringPool.PERIOD, tableName);
+					}
+
 					createRulesSQLs.add(
 						PostgreSQLJDBCUtil.getCreateRulesSQL(
-							resultSet.getString("table_name"),
-							resultSet.getString("column_name")));
+							tableName, resultSet.getString("column_name")));
 				}
 			}
 
@@ -1930,6 +1937,7 @@ public class DBCopyTablesProcess {
 	private final Map<String, List<String>> _identityColumnNamesMap =
 		new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
 	private final String _partitionMessage;
+	private final String _partitionName;
 	private final Map<String, List<String>> _sourceColumnNamesMap =
 		new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
 	private final Map<String, Integer> _sourceColumnsType = new HashMap<>();
