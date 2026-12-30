@@ -6,6 +6,8 @@ dependencies {
 	compileInclude group: "com.mysql", name: "mysql-connector-j", version: "8.3.0"
 	compileInclude group: "com.zaxxer", name: "HikariCP", version: "4.0.3"
 	compileInclude group: "commons-cli", name: "commons-cli", version: "1.4"
+	compileInclude group: "org.apache.logging.log4j", name: "log4j-api", version: "2.26.1"
+	compileInclude group: "org.apache.logging.log4j", name: "log4j-core", version: "2.26.1"
 	compileInclude group: "org.mariadb.jdbc", name: "mariadb-java-client", version: "3.5.11"
 	compileInclude group: "org.postgresql", name: "postgresql", version: "42.7.15"
 	compileInclude group: "org.slf4j", name: "slf4j-api", version: "1.7.26"
