@@ -236,6 +236,23 @@ public class DBCopyTablesProcessTest {
 	}
 
 	@Test
+	public void testGetPostgreSQLColumnTypeWithLiferayGeneratedTable() {
+		_testGetPostgreSQLColumnType(0, Types.BLOB, 0, "oid", true);
+		_testGetPostgreSQLColumnType(0, Types.LONGVARBINARY, 0, "oid", true);
+		_testGetPostgreSQLColumnType(0, Types.LONGVARBINARY, 0, "bytea", false);
+		_testGetPostgreSQLColumnType(1, Types.BIT, 0, "bool", true);
+		_testGetPostgreSQLColumnType(1, Types.NUMERIC, 0, "bool", true);
+		_testGetPostgreSQLColumnType(
+			1, Types.NUMERIC, 0, "numeric(1, 0)", false);
+		_testGetPostgreSQLColumnType(3, Types.TINYINT, 0, "bool", true);
+		_testGetPostgreSQLColumnType(3, Types.TINYINT, 0, "integer", false);
+		_testGetPostgreSQLColumnType(5, Types.SMALLINT, 0, "bool", true);
+		_testGetPostgreSQLColumnType(
+			30, Types.NUMERIC, 0, "numeric(30, 0)", true);
+		_testGetPostgreSQLColumnType(75, Types.VARCHAR, 0, "varchar(75)", true);
+	}
+
+	@Test
 	public void testValidateTables() {
 		_testValidateTables(
 			Arrays.asList("userId"), Arrays.asList("userId", "screenName"));
@@ -282,12 +299,21 @@ public class DBCopyTablesProcessTest {
 		int columnSize, int dataType, int decimalDigits,
 		String expectedPostgreSQLColumnType) {
 
+		_testGetPostgreSQLColumnType(
+			columnSize, dataType, decimalDigits, expectedPostgreSQLColumnType,
+			false);
+	}
+
+	private void _testGetPostgreSQLColumnType(
+		int columnSize, int dataType, int decimalDigits,
+		String expectedPostgreSQLColumnType, boolean liferayGeneratedTable) {
+
 		Assert.assertEquals(
 			expectedPostgreSQLColumnType,
 			ReflectionTestUtil.invoke(
 				new DBCopyTablesProcess(null, null), "_getPostgreSQLColumnType",
-				new Class<?>[] {int.class, int.class, int.class}, columnSize,
-				dataType, decimalDigits));
+				new Class<?>[] {int.class, int.class, int.class, boolean.class},
+				columnSize, dataType, decimalDigits, liferayGeneratedTable));
 	}
 
 	private void _testValidateTables(
