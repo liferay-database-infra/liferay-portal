@@ -687,9 +687,25 @@ public class DBCopyTablesProcessTest {
 	}
 
 	@Test
-	@TestInfo(
-		{"LPD-110097", "LPD-110098", "LPD-117578", "LPD-118473", "LPD-123611"}
-	)
+	@TestInfo("LPD-123611")
+	public void testRunWithBlobColumnsInPartition() throws Exception {
+		_testInPartition(this::_testRunWithBlobColumnsInPartition);
+	}
+
+	@Test
+	@TestInfo("LPD-123611")
+	public void testRunWithCustomBlobColumns() throws Exception {
+		_testRunWithCustomBlobColumns();
+	}
+
+	@Test
+	@TestInfo("LPD-123611")
+	public void testRunWithCustomBlobColumnsInPartition() throws Exception {
+		_testInPartition(this::_testRunWithCustomBlobColumns);
+	}
+
+	@Test
+	@TestInfo({"LPD-110097", "LPD-110098", "LPD-117578", "LPD-118473"})
 	public void testRunWithCustomColumns() throws Exception {
 		DBType dbType = _sourceDB.getDBType();
 
@@ -844,15 +860,12 @@ public class DBCopyTablesProcessTest {
 			() -> RandomTestUtil.randomString(5));
 
 		_testRunWithCustomColumns();
-		_testRunWithCustomBlobColumns();
 	}
 
 	@Test
-	@TestInfo({"LPD-110097", "LPD-123611"})
+	@TestInfo("LPD-110097")
 	public void testRunWithCustomColumnsInPartition() throws Exception {
 		_testInPartition(this::_testRunWithCustomColumns);
-		_testInPartition(this::_testRunWithBlobColumnsInPartition);
-		_testInPartition(this::_testRunWithCustomBlobColumns);
 	}
 
 	@Test
@@ -1329,7 +1342,12 @@ public class DBCopyTablesProcessTest {
 					"testColumn"));
 		}
 
-		_testLargeObjectRules();
+		_insertValues(
+			new Object[] {
+				RandomTestUtil.randomBytes(), RandomTestUtil.randomBytes()
+			});
+
+		_runDBCopyTablesProcess();
 
 		try (Connection connection = _targetDataSource.getConnection();
 
@@ -1349,9 +1367,7 @@ public class DBCopyTablesProcessTest {
 	private void _testRunWithCustomBlobColumns() throws Exception {
 		DBType dbType = _sourceDB.getDBType();
 
-		if ((dbType != DBType.DB2) && (dbType != DBType.ORACLE)) {
-			return;
-		}
+		Assume.assumeTrue((dbType == DBType.DB2) || (dbType == DBType.ORACLE));
 
 		String sourceCreateTableSQL =
 			"create table TestTable (id INTEGER, testColumn BLOB)";
