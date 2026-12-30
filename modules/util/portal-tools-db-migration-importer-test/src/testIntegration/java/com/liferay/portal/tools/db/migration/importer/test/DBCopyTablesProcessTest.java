@@ -1086,8 +1086,9 @@ public class DBCopyTablesProcessTest {
 		}
 	}
 
-	private void _assertLargeObjectCount(
-			Connection connection, List<Long> largeObjectIds, int expectedCount)
+	private void _assertLargeObjectsCount(
+			Connection connection, int expectedCount,
+			List<Long> largeObjectIds)
 		throws Exception {
 
 		try (PreparedStatement preparedStatement = connection.prepareStatement(
@@ -1309,7 +1310,7 @@ public class DBCopyTablesProcessTest {
 			Assert.assertEquals(
 				largeObjectIds.toString(), 2, largeObjectIds.size());
 
-			_assertLargeObjectCount(connection, largeObjectIds, 2);
+			_assertLargeObjectsCount(connection, 2, largeObjectIds);
 
 			_targetDB.runSQL(
 				connection,
@@ -1319,7 +1320,7 @@ public class DBCopyTablesProcessTest {
 				"update " + _targetTableName +
 					" set testColumn = null where id = 2");
 
-			_assertLargeObjectCount(connection, largeObjectIds, 0);
+			_assertLargeObjectsCount(connection, 0, largeObjectIds);
 		}
 
 		tearDown();
