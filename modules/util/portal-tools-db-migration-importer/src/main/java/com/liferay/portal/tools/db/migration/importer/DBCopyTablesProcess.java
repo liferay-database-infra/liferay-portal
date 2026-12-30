@@ -1377,13 +1377,15 @@ public class DBCopyTablesProcess {
 	private String _getPostgreSQLColumnType(
 		int columnSize, int dataType, int decimalDigits, String tableName) {
 
-		boolean liferayGeneratedTable = false;
-		boolean quartzTable = false;
+		boolean quartzTable = StringUtil.startsWith(tableName, "QUARTZ_");
 
-		if (!_targetColumnNamesMap.containsKey(tableName)) {
-			liferayGeneratedTable = _liferayGeneratedTableNames.contains(
-				tableName);
-			quartzTable = StringUtil.startsWith(tableName, "QUARTZ_");
+		boolean liferayGeneratedTable = false;
+
+		if (!quartzTable &&
+			(_liferayGeneratedTableNames.contains(tableName) ||
+			 _targetColumnNamesMap.containsKey(tableName))) {
+
+			liferayGeneratedTable = true;
 		}
 
 		if (dataType == Types.BIGINT) {
