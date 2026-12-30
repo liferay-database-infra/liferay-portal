@@ -1087,8 +1087,7 @@ public class DBCopyTablesProcessTest {
 	}
 
 	private void _assertLargeObjectsCount(
-			Connection connection, int expectedCount,
-			List<Long> largeObjectIds)
+			Connection connection, int expectedCount, List<Long> largeObjectIds)
 		throws Exception {
 
 		try (PreparedStatement preparedStatement = connection.prepareStatement(
