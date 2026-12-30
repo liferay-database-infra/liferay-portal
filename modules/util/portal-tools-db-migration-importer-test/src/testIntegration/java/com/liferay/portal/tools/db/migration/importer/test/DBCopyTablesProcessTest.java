@@ -39,6 +39,7 @@ import java.sql.Date;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.sql.Time;
 import java.sql.Timestamp;
 
@@ -687,6 +688,12 @@ public class DBCopyTablesProcessTest {
 
 	@Test
 	@TestInfo("LPD-123611")
+	public void testRunWithBlobColumnsInPartition() throws Exception {
+		_testInPartition(this::_testRunWithBlobColumnsInPartition);
+	}
+
+	@Test
+	@TestInfo("LPD-123611")
 	public void testRunWithCustomBlobColumns() throws Exception {
 		_testRunWithCustomBlobColumns();
 	}
@@ -1190,7 +1197,7 @@ public class DBCopyTablesProcessTest {
 
 	private DBCopyTablesProcess _runDBCopyTablesProcess() throws Exception {
 		DBCopyTablesProcess dbCopyTablesProcess = new DBCopyTablesProcess(
-			_sourceDataSource, _targetDataSource);
+			_partitionName, _sourceDataSource, _targetDataSource);
 
 		dbCopyTablesProcess.run();
 
@@ -1227,6 +1234,8 @@ public class DBCopyTablesProcessTest {
 			_targetDB.runSQL(connection, "create schema " + partitionName);
 		}
 
+		_partitionName = partitionName;
+
 		DataSource targetDataSource = _targetDataSource;
 
 		_targetDataSource = DataSourceFactoryUtil.initDataSource(
@@ -1242,6 +1251,8 @@ public class DBCopyTablesProcessTest {
 		}
 		finally {
 			DataSourceFactoryUtil.destroyDataSource(_targetDataSource);
+
+			_partitionName = null;
 
 			_targetDataSource = targetDataSource;
 
@@ -1305,6 +1316,42 @@ public class DBCopyTablesProcessTest {
 		}
 
 		tearDown();
+	}
+
+	private void _testRunWithBlobColumnsInPartition() throws Exception {
+		String createTableSQL =
+			"create table TestTable (id INTEGER, testColumn BLOB)";
+
+		_createTable(createTableSQL, createTableSQL);
+
+		try (Connection connection = _targetDataSource.getConnection()) {
+			try (Statement statement = connection.createStatement()) {
+				statement.executeUpdate(
+					PostgreSQLJDBCUtil.getCreateRulesSQL(
+						StringBundler.concat(
+							_partitionName, StringPool.PERIOD,
+							_targetTableName),
+						"testColumn"));
+			}
+		}
+
+		_testLargeObjectRules();
+
+		try (Connection connection = _targetDataSource.getConnection()) {
+			try (PreparedStatement preparedStatement =
+					connection.prepareStatement(
+						"select count(*) as count_ from pg_catalog.pg_rules " +
+							"where schemaname = current_schema() and " +
+								"tablename = ?")) {
+
+				preparedStatement.setString(1, _targetTableName);
+
+				try (ResultSet resultSet = preparedStatement.executeQuery()) {
+					Assert.assertTrue(resultSet.next());
+					Assert.assertEquals(2, resultSet.getInt("count_"));
+				}
+			}
+		}
 	}
 
 	private void _testRunWithCustomBlobColumns() throws Exception {
@@ -1525,6 +1572,7 @@ public class DBCopyTablesProcessTest {
 	private static DataSource _targetDataSource;
 	private static String _targetTableName;
 
+	private String _partitionName;
 	private final DB _sourceDB = DBManagerUtil.getDB();
 	private final DB _targetDB = _getDB();
 
