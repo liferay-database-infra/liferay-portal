@@ -1375,14 +1375,23 @@ public class DBCopyTablesProcess {
 	}
 
 	private String _getPostgreSQLColumnType(
-		int columnSize, int dataType, int decimalDigits,
-		boolean liferayGeneratedTable) {
+		int columnSize, int dataType, int decimalDigits, String tableName) {
+
+		boolean liferayGeneratedTable = false;
+		boolean quartzTable = false;
+
+		if (!_targetColumnNamesMap.containsKey(tableName)) {
+			liferayGeneratedTable = _liferayGeneratedTableNames.contains(
+				tableName);
+			quartzTable = StringUtil.startsWith(tableName, "QUARTZ_");
+		}
 
 		if (dataType == Types.BIGINT) {
 			return "bigint";
 		}
 
 		if ((dataType == Types.BINARY) ||
+			((dataType == Types.BLOB) && quartzTable) ||
 			((dataType == Types.LONGVARBINARY) && !liferayGeneratedTable) ||
 			(dataType == Types.VARBINARY)) {
 
@@ -1391,7 +1400,7 @@ public class DBCopyTablesProcess {
 
 		if ((dataType == Types.BIT) || (dataType == Types.BOOLEAN) ||
 			(((dataType == Types.SMALLINT) || (dataType == Types.TINYINT)) &&
-			 liferayGeneratedTable)) {
+			 (liferayGeneratedTable || quartzTable))) {
 
 			return "bool";
 		}
@@ -1423,7 +1432,7 @@ public class DBCopyTablesProcess {
 
 		if ((dataType == Types.DECIMAL) || (dataType == Types.NUMERIC)) {
 			if ((columnSize == 1) && (decimalDigits == 0) &&
-				liferayGeneratedTable) {
+				(liferayGeneratedTable || quartzTable)) {
 
 				return "bool";
 			}
@@ -1480,8 +1489,7 @@ public class DBCopyTablesProcess {
 			resultSet.getInt("COLUMN_SIZE"),
 			_sourceColumnsType.get(
 				tableName + "." + resultSet.getString("COLUMN_NAME")),
-			resultSet.getInt("DECIMAL_DIGITS"),
-			_liferayGeneratedTableNames.contains(tableName));
+			resultSet.getInt("DECIMAL_DIGITS"), tableName);
 	}
 
 	private String _getPostgreSQLDefaultSQL(
