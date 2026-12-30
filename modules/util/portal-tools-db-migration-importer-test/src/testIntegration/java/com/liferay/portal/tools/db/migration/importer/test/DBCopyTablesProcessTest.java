@@ -687,9 +687,9 @@ public class DBCopyTablesProcessTest {
 	}
 
 	@Test
-	@TestInfo({
-		"LPD-110097", "LPD-110098", "LPD-117578", "LPD-118473", "LPD-123611"
-	})
+	@TestInfo(
+		{"LPD-110097", "LPD-110098", "LPD-117578", "LPD-118473", "LPD-123611"}
+	)
 	public void testRunWithCustomColumns() throws Exception {
 		DBType dbType = _sourceDB.getDBType();
 
@@ -1074,8 +1074,7 @@ public class DBCopyTablesProcessTest {
 	}
 
 	private void _assertLargeObjectCount(
-			Connection connection, List<Long> largeObjectIds,
-			int expectedCount)
+			Connection connection, List<Long> largeObjectIds, int expectedCount)
 		throws Exception {
 
 		try (PreparedStatement preparedStatement = connection.prepareStatement(
@@ -1087,8 +1086,7 @@ public class DBCopyTablesProcessTest {
 
 			try (ResultSet resultSet = preparedStatement.executeQuery()) {
 				Assert.assertTrue(resultSet.next());
-				Assert.assertEquals(
-					expectedCount, resultSet.getInt("count_"));
+				Assert.assertEquals(expectedCount, resultSet.getInt("count_"));
 			}
 		}
 	}
@@ -1260,6 +1258,7 @@ public class DBCopyTablesProcessTest {
 			DataSourceFactoryUtil.destroyDataSource(_targetDataSource);
 
 			_partitionName = null;
+
 			_targetDataSource = targetDataSource;
 
 			try (Connection connection = _targetDataSource.getConnection()) {
