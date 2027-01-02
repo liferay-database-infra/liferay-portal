@@ -284,6 +284,14 @@ public class DBResourceUtil {
 				ReleaseConstants.DEFAULT_SERVLET_CONTEXT_NAME + "'");
 	}
 
+	public static Set<String> getServiceComponentTableNames(
+			Connection connection)
+		throws Exception {
+
+		return _getServiceComponentTableNames(
+			connection, "buildNamespace is not null");
+	}
+
 	public static Map<String, String> getTablesServletContextNames() {
 		Map<String, String> tablesServletContextNames = new TreeMap<>(
 			String.CASE_INSENSITIVE_ORDER);

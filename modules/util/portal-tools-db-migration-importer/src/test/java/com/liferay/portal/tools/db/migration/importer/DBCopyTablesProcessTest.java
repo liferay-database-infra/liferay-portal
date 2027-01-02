@@ -130,7 +130,7 @@ public class DBCopyTablesProcessTest {
 	}
 
 	@Test
-	@TestInfo({"LPD-110097", "LPD-110098", "LPD-110100"})
+	@TestInfo({"LPD-110097", "LPD-110098", "LPD-110100", "LPD-124597"})
 	public void testGetPostgreSQLColumnType() {
 		_testGetPostgreSQLColumnType(
 			0, Types.CHAR, RandomTestUtil.randomInt(), "text");
@@ -233,6 +233,10 @@ public class DBCopyTablesProcessTest {
 		_testGetPostgreSQLColumnType(
 			RandomTestUtil.randomInt(), Types.VARBINARY,
 			RandomTestUtil.randomInt(), "bytea");
+
+		_testGetPostgreSQLColumnTypeWithLiferayGeneratedTable();
+		_testGetPostgreSQLColumnTypeWithQuartzTable();
+		_testGetPostgreSQLColumnTypeWithTargetTable();
 	}
 
 	@Test
@@ -279,15 +283,126 @@ public class DBCopyTablesProcessTest {
 	}
 
 	private void _testGetPostgreSQLColumnType(
-		int columnSize, int dataType, int decimalDigits,
-		String expectedPostgreSQLColumnType) {
+		int columnSize, int dataType, DBCopyTablesProcess dbCopyTablesProcess,
+		int decimalDigits, String expectedPostgreSQLColumnType,
+		String tableName) {
 
 		Assert.assertEquals(
 			expectedPostgreSQLColumnType,
 			ReflectionTestUtil.invoke(
-				new DBCopyTablesProcess(null, null), "_getPostgreSQLColumnType",
-				new Class<?>[] {int.class, int.class, int.class}, columnSize,
-				dataType, decimalDigits));
+				dbCopyTablesProcess, "_getPostgreSQLColumnType",
+				new Class<?>[] {int.class, int.class, int.class, String.class},
+				columnSize, dataType, decimalDigits, tableName));
+	}
+
+	private void _testGetPostgreSQLColumnType(
+		int columnSize, int dataType, int decimalDigits,
+		String expectedPostgreSQLColumnType) {
+
+		_testGetPostgreSQLColumnType(
+			columnSize, dataType, new DBCopyTablesProcess(null, null),
+			decimalDigits, expectedPostgreSQLColumnType,
+			RandomTestUtil.randomString());
+	}
+
+	private void _testGetPostgreSQLColumnTypeWithLiferayGeneratedTable() {
+		DBCopyTablesProcess dbCopyTablesProcess = new DBCopyTablesProcess(
+			null, null);
+
+		Set<String> liferayGeneratedTableNames =
+			ReflectionTestUtil.getFieldValue(
+				dbCopyTablesProcess, "_liferayGeneratedTableNames");
+
+		liferayGeneratedTableNames.add("LiferayTable");
+
+		_testGetPostgreSQLColumnType(
+			0, Types.BLOB, dbCopyTablesProcess, 0, "oid", "LiferayTable");
+		_testGetPostgreSQLColumnType(
+			0, Types.LONGVARBINARY, dbCopyTablesProcess, 0, "bytea",
+			"CustomTable");
+		_testGetPostgreSQLColumnType(
+			0, Types.LONGVARBINARY, dbCopyTablesProcess, 0, "oid",
+			"LiferayTable");
+		_testGetPostgreSQLColumnType(
+			1, Types.BIT, dbCopyTablesProcess, 0, "bool", "LiferayTable");
+		_testGetPostgreSQLColumnType(
+			1, Types.NUMERIC, dbCopyTablesProcess, 0, "bool", "LiferayTable");
+		_testGetPostgreSQLColumnType(
+			1, Types.NUMERIC, dbCopyTablesProcess, 0, "numeric(1, 0)",
+			"CustomTable");
+		_testGetPostgreSQLColumnType(
+			3, Types.TINYINT, dbCopyTablesProcess, 0, "bool", "LiferayTable");
+		_testGetPostgreSQLColumnType(
+			3, Types.TINYINT, dbCopyTablesProcess, 0, "integer", "CustomTable");
+		_testGetPostgreSQLColumnType(
+			30, Types.NUMERIC, dbCopyTablesProcess, 0, "numeric(30, 0)",
+			"LiferayTable");
+		_testGetPostgreSQLColumnType(
+			5, Types.SMALLINT, dbCopyTablesProcess, 0, "bool", "LiferayTable");
+		_testGetPostgreSQLColumnType(
+			75, Types.VARCHAR, dbCopyTablesProcess, 0, "varchar(75)",
+			"LiferayTable");
+	}
+
+	private void _testGetPostgreSQLColumnTypeWithQuartzTable() {
+		DBCopyTablesProcess dbCopyTablesProcess = new DBCopyTablesProcess(
+			null, null);
+
+		_testGetPostgreSQLColumnType(
+			0, Types.BLOB, dbCopyTablesProcess, 0, "bytea", "QUARTZ_TEST");
+		_testGetPostgreSQLColumnType(
+			0, Types.LONGVARBINARY, dbCopyTablesProcess, 0, "bytea",
+			"QUARTZ_TEST");
+		_testGetPostgreSQLColumnType(
+			1, Types.NUMERIC, dbCopyTablesProcess, 0, "bool", "QUARTZ_TEST");
+		_testGetPostgreSQLColumnType(
+			13, Types.NUMERIC, dbCopyTablesProcess, 4, "decimal(30, 16)",
+			"QUARTZ_TEST");
+		_testGetPostgreSQLColumnType(
+			3, Types.TINYINT, dbCopyTablesProcess, 0, "bool", "QUARTZ_TEST");
+		_testGetPostgreSQLColumnType(
+			5, Types.SMALLINT, dbCopyTablesProcess, 0, "bool", "QUARTZ_TEST");
+	}
+
+	private void _testGetPostgreSQLColumnTypeWithTargetTable() {
+		DBCopyTablesProcess dbCopyTablesProcess = new DBCopyTablesProcess(
+			null, null);
+
+		Set<String> liferayGeneratedTableNames =
+			ReflectionTestUtil.getFieldValue(
+				dbCopyTablesProcess, "_liferayGeneratedTableNames");
+
+		liferayGeneratedTableNames.add("LiferayTable");
+
+		Map<String, List<String>> targetColumnNamesMap =
+			ReflectionTestUtil.getFieldValue(
+				dbCopyTablesProcess, "_targetColumnNamesMap");
+
+		targetColumnNamesMap.put("LiferayTable", new ArrayList<>());
+		targetColumnNamesMap.put("QUARTZ_TEST", new ArrayList<>());
+		targetColumnNamesMap.put("TargetTable", new ArrayList<>());
+
+		_testGetPostgreSQLColumnType(
+			0, Types.BLOB, dbCopyTablesProcess, 0, "bytea", "QUARTZ_TEST");
+		_testGetPostgreSQLColumnType(
+			0, Types.BLOB, dbCopyTablesProcess, 0, "oid", "TargetTable");
+		_testGetPostgreSQLColumnType(
+			0, Types.LONGVARBINARY, dbCopyTablesProcess, 0, "bytea",
+			"QUARTZ_TEST");
+		_testGetPostgreSQLColumnType(
+			0, Types.LONGVARBINARY, dbCopyTablesProcess, 0, "oid",
+			"LiferayTable");
+		_testGetPostgreSQLColumnType(
+			0, Types.LONGVARBINARY, dbCopyTablesProcess, 0, "oid",
+			"TargetTable");
+		_testGetPostgreSQLColumnType(
+			1, Types.NUMERIC, dbCopyTablesProcess, 0, "bool", "TargetTable");
+		_testGetPostgreSQLColumnType(
+			3, Types.TINYINT, dbCopyTablesProcess, 0, "bool", "LiferayTable");
+		_testGetPostgreSQLColumnType(
+			3, Types.TINYINT, dbCopyTablesProcess, 0, "bool", "QUARTZ_TEST");
+		_testGetPostgreSQLColumnType(
+			3, Types.TINYINT, dbCopyTablesProcess, 0, "bool", "TargetTable");
 	}
 
 	private void _testValidateTables(

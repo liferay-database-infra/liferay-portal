@@ -13,6 +13,7 @@ import com.liferay.portal.dao.jdbc.postgresql.PostgreSQLJDBCUtil;
 import com.liferay.portal.kernel.dao.db.DB;
 import com.liferay.portal.kernel.dao.db.IndexMetadata;
 import com.liferay.portal.kernel.dao.db.IndexMetadataFactoryUtil;
+import com.liferay.portal.kernel.db.DBResourceUtil;
 import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.module.framework.ThrowableCollector;
 import com.liferay.portal.kernel.util.ArrayUtil;
@@ -118,6 +119,8 @@ public class DBCopyTablesProcess {
 
 	public void run() throws Exception {
 		_loadColumnsMetadata();
+
+		_loadLiferayGeneratedTableNames();
 
 		_addCustomColumnsAndTables();
 
@@ -1372,23 +1375,39 @@ public class DBCopyTablesProcess {
 	}
 
 	private String _getPostgreSQLColumnType(
-		int columnSize, int dataType, int decimalDigits) {
+		int columnSize, int dataType, int decimalDigits, String tableName) {
+
+		boolean quartzTable = StringUtil.startsWith(tableName, "QUARTZ_");
+
+		boolean liferayGeneratedTable = false;
+
+		if (!quartzTable &&
+			(_liferayGeneratedTableNames.contains(tableName) ||
+			 _targetColumnNamesMap.containsKey(tableName))) {
+
+			liferayGeneratedTable = true;
+		}
 
 		if (dataType == Types.BIGINT) {
 			return "bigint";
 		}
 
-		if ((dataType == Types.BINARY) || (dataType == Types.LONGVARBINARY) ||
+		if ((dataType == Types.BINARY) ||
+			((dataType == Types.BLOB) && quartzTable) ||
+			((dataType == Types.LONGVARBINARY) && !liferayGeneratedTable) ||
 			(dataType == Types.VARBINARY)) {
 
 			return "bytea";
 		}
 
-		if ((dataType == Types.BIT) || (dataType == Types.BOOLEAN)) {
+		if ((dataType == Types.BIT) || (dataType == Types.BOOLEAN) ||
+			(((dataType == Types.SMALLINT) || (dataType == Types.TINYINT)) &&
+			 (liferayGeneratedTable || quartzTable))) {
+
 			return "bool";
 		}
 
-		if (dataType == Types.BLOB) {
+		if ((dataType == Types.BLOB) || (dataType == Types.LONGVARBINARY)) {
 			return "oid";
 		}
 
@@ -1414,6 +1433,12 @@ public class DBCopyTablesProcess {
 		}
 
 		if ((dataType == Types.DECIMAL) || (dataType == Types.NUMERIC)) {
+			if ((columnSize == 1) && (decimalDigits == 0) &&
+				(liferayGeneratedTable || quartzTable)) {
+
+				return "bool";
+			}
+
 			if ((columnSize <= 0) || (decimalDigits < 0)) {
 				return "numeric";
 			}
@@ -1460,12 +1485,13 @@ public class DBCopyTablesProcess {
 	private String _getPostgreSQLColumnType(ResultSet resultSet)
 		throws SQLException {
 
+		String tableName = resultSet.getString("TABLE_NAME");
+
 		return _getPostgreSQLColumnType(
 			resultSet.getInt("COLUMN_SIZE"),
 			_sourceColumnsType.get(
-				resultSet.getString("TABLE_NAME") + "." +
-					resultSet.getString("COLUMN_NAME")),
-			resultSet.getInt("DECIMAL_DIGITS"));
+				tableName + "." + resultSet.getString("COLUMN_NAME")),
+			resultSet.getInt("DECIMAL_DIGITS"), tableName);
 	}
 
 	private String _getPostgreSQLDefaultSQL(
@@ -1795,6 +1821,29 @@ public class DBCopyTablesProcess {
 			_targetColumnNamesMap, _targetColumnsType, _targetDataSource);
 	}
 
+	private void _loadLiferayGeneratedTableNames() throws Exception {
+		try (Connection connection = _sourceDataSource.getConnection()) {
+			_liferayGeneratedTableNames.addAll(
+				DBResourceUtil.getServiceComponentTableNames(connection));
+
+			if (!_sourceColumnNamesMap.containsKey("ObjectField")) {
+				return;
+			}
+
+			try (PreparedStatement preparedStatement =
+					connection.prepareStatement(
+						"select distinct dbTableName from ObjectField");
+
+				ResultSet resultSet = preparedStatement.executeQuery()) {
+
+				while (resultSet.next()) {
+					_liferayGeneratedTableNames.add(
+						resultSet.getString("dbTableName"));
+				}
+			}
+		}
+	}
+
 	private void _setColumn(
 			int index, PreparedStatement preparedStatement, int targetType,
 			String value)
@@ -1910,6 +1959,8 @@ public class DBCopyTablesProcess {
 		String.CASE_INSENSITIVE_ORDER);
 	private final Map<String, List<String>> _identityColumnNamesMap =
 		new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+	private final Set<String> _liferayGeneratedTableNames = new TreeSet<>(
+		String.CASE_INSENSITIVE_ORDER);
 	private final String _partitionMessage;
 	private final Map<String, List<String>> _sourceColumnNamesMap =
 		new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
