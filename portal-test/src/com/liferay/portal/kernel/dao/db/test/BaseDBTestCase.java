@@ -8,10 +8,15 @@ package com.liferay.portal.kernel.dao.db.test;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.dao.db.DB;
+import com.liferay.portal.kernel.util.StringUtil;
 
 import java.io.IOException;
 
 import java.sql.SQLException;
+
+import java.util.Arrays;
+import java.util.Map;
+import java.util.TreeSet;
 
 import org.junit.Assert;
 import org.junit.Test;
@@ -21,6 +26,29 @@ import org.junit.Test;
  * @author László Csontos
  */
 public abstract class BaseDBTestCase {
+
+	@Test
+	public void testGetSQLTypeNames() throws IOException, SQLException {
+		Map<String, String> sqlTypeNames = db.getSQLTypeNames();
+
+		Assert.assertEquals(
+			new TreeSet<>(
+				Arrays.asList(
+					"BIGDECIMAL", "BLOB", "BOOLEAN", "DATE", "DOUBLE",
+					"INTEGER", "LONG", "SBLOB", "STRING", "TEXT", "VARCHAR")),
+			new TreeSet<>(sqlTypeNames.keySet()));
+
+		for (Map.Entry<String, String> entry : sqlTypeNames.entrySet()) {
+			String sql = StringUtil.toLowerCase(
+				buildSQL(
+					StringBundler.concat(
+						"create table TestTable (testColumn ", entry.getKey(),
+						");")));
+
+			Assert.assertTrue(
+				sql.contains(StringUtil.toLowerCase(entry.getValue())));
+		}
+	}
 
 	@Test
 	public void testReplaceTemplate() throws IOException, SQLException {

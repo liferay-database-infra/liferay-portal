@@ -614,6 +614,11 @@ public abstract class BaseDB implements DB {
 	}
 
 	@Override
+	public Map<String, String> getSQLTypeNames() {
+		return Collections.unmodifiableMap(_sqlTypeNames);
+	}
+
+	@Override
 	public Integer getSQLTypeSize(String templateType) {
 		return _sqlTypeSizes.get(templateType);
 	}
@@ -1105,6 +1110,7 @@ public abstract class BaseDB implements DB {
 
 			String templateType = StringUtil.trim(templateTypes[i]);
 
+			_sqlTypeNames.put(templateType, actualType);
 			_sqlTypes.put(templateType, getSQLTypes()[i]);
 
 			Matcher matcher = _sqlTypeDecimalDigitsPattern.matcher(actualType);
@@ -1890,6 +1896,7 @@ public abstract class BaseDB implements DB {
 	private final int _majorVersion;
 	private final int _minorVersion;
 	private final Map<String, Integer> _sqlTypeDecimalDigits = new HashMap<>();
+	private final Map<String, String> _sqlTypeNames = new HashMap<>();
 	private final Map<String, Integer> _sqlTypeSizes = new HashMap<>();
 	private final Map<String, Integer> _sqlTypes = new HashMap<>();
 	private boolean _supportsStringCaseSensitiveQuery = true;
