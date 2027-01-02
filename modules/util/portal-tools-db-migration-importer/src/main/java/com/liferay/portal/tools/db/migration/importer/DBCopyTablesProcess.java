@@ -81,6 +81,7 @@ public class DBCopyTablesProcess {
 		String partitionName, DataSource sourceDataSource,
 		DataSource targetDataSource) {
 
+		_partitionName = partitionName;
 		_sourceDataSource = sourceDataSource;
 		_targetDataSource = targetDataSource;
 
@@ -339,6 +340,31 @@ public class DBCopyTablesProcess {
 				_customColumnInfos.addAll(
 					customColumnInfosMap.get(entry.getKey()));
 				_customTableNames.add(entry.getKey());
+			}
+
+			List<String> createRulesSQLs = new ArrayList<>();
+
+			try (ResultSet resultSet = statement.executeQuery(
+					"select table_name, column_name from " +
+						"information_schema.columns where table_schema = " +
+							"current_schema() and data_type = 'oid'")) {
+
+				while (resultSet.next()) {
+					String tableName = resultSet.getString("table_name");
+
+					if (_partitionName != null) {
+						tableName = StringBundler.concat(
+							_partitionName, StringPool.PERIOD, tableName);
+					}
+
+					createRulesSQLs.add(
+						PostgreSQLJDBCUtil.getCreateRulesSQL(
+							tableName, resultSet.getString("column_name")));
+				}
+			}
+
+			for (String createRulesSQL : createRulesSQLs) {
+				statement.executeUpdate(createRulesSQL);
 			}
 		}
 
@@ -1911,6 +1937,7 @@ public class DBCopyTablesProcess {
 	private final Map<String, List<String>> _identityColumnNamesMap =
 		new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
 	private final String _partitionMessage;
+	private final String _partitionName;
 	private final Map<String, List<String>> _sourceColumnNamesMap =
 		new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
 	private final Map<String, Integer> _sourceColumnsType = new HashMap<>();

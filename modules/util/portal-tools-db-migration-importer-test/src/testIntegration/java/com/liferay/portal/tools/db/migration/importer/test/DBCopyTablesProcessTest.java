@@ -39,6 +39,7 @@ import java.sql.Date;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.sql.Time;
 import java.sql.Timestamp;
 
@@ -686,6 +687,24 @@ public class DBCopyTablesProcessTest {
 	}
 
 	@Test
+	@TestInfo("LPD-123611")
+	public void testRunWithBlobColumnsInPartition() throws Exception {
+		_testInPartition(this::_testRunWithBlobColumnsInPartition);
+	}
+
+	@Test
+	@TestInfo("LPD-123611")
+	public void testRunWithCustomBlobColumns() throws Exception {
+		_testRunWithCustomBlobColumns();
+	}
+
+	@Test
+	@TestInfo("LPD-123611")
+	public void testRunWithCustomBlobColumnsInPartition() throws Exception {
+		_testInPartition(this::_testRunWithCustomBlobColumns);
+	}
+
+	@Test
 	@TestInfo({"LPD-110097", "LPD-110098", "LPD-117578", "LPD-118473"})
 	public void testRunWithCustomColumns() throws Exception {
 		DBType dbType = _sourceDB.getDBType();
@@ -1067,6 +1086,24 @@ public class DBCopyTablesProcessTest {
 		}
 	}
 
+	private void _assertLargeObjectsCount(
+			Connection connection, int expectedCount, List<Long> largeObjectIds)
+		throws Exception {
+
+		try (PreparedStatement preparedStatement = connection.prepareStatement(
+				"select count(*) as count_ from " +
+					"pg_catalog.pg_largeobject_metadata where oid in (?, ?)")) {
+
+			preparedStatement.setLong(1, largeObjectIds.get(0));
+			preparedStatement.setLong(2, largeObjectIds.get(1));
+
+			try (ResultSet resultSet = preparedStatement.executeQuery()) {
+				Assert.assertTrue(resultSet.next());
+				Assert.assertEquals(expectedCount, resultSet.getInt("count_"));
+			}
+		}
+	}
+
 	private void _assertValues(
 			String columnName, Function<Object, Object> expectedFunction,
 			Object[] expectedValues, Function<Object, Object> getFunction)
@@ -1178,7 +1215,7 @@ public class DBCopyTablesProcessTest {
 
 	private DBCopyTablesProcess _runDBCopyTablesProcess() throws Exception {
 		DBCopyTablesProcess dbCopyTablesProcess = new DBCopyTablesProcess(
-			_sourceDataSource, _targetDataSource);
+			_partitionName, _sourceDataSource, _targetDataSource);
 
 		dbCopyTablesProcess.run();
 
@@ -1215,6 +1252,8 @@ public class DBCopyTablesProcessTest {
 			_targetDB.runSQL(connection, "create schema " + partitionName);
 		}
 
+		_partitionName = partitionName;
+
 		DataSource targetDataSource = _targetDataSource;
 
 		_targetDataSource = DataSourceFactoryUtil.initDataSource(
@@ -1231,6 +1270,8 @@ public class DBCopyTablesProcessTest {
 		finally {
 			DataSourceFactoryUtil.destroyDataSource(_targetDataSource);
 
+			_partitionName = null;
+
 			_targetDataSource = targetDataSource;
 
 			try (Connection connection = _targetDataSource.getConnection()) {
@@ -1238,6 +1279,107 @@ public class DBCopyTablesProcessTest {
 					connection, "drop schema " + partitionName + " cascade");
 			}
 		}
+	}
+
+	private void _testLargeObjectRules() throws Exception {
+		_insertValues(
+			new Object[] {
+				RandomTestUtil.randomBytes(), RandomTestUtil.randomBytes()
+			});
+
+		_runDBCopyTablesProcess();
+
+		_assertColumnType("testColumn", "oid");
+
+		try (Connection connection = _targetDataSource.getConnection()) {
+			List<Long> largeObjectIds = new ArrayList<>();
+
+			try (PreparedStatement preparedStatement =
+					connection.prepareStatement(
+						"select testColumn from " + _targetTableName +
+							" order by id ASC")) {
+
+				try (ResultSet resultSet = preparedStatement.executeQuery()) {
+					while (resultSet.next()) {
+						largeObjectIds.add(resultSet.getLong("testColumn"));
+					}
+				}
+			}
+
+			Assert.assertEquals(
+				largeObjectIds.toString(), 2, largeObjectIds.size());
+
+			_assertLargeObjectsCount(connection, 2, largeObjectIds);
+
+			_targetDB.runSQL(
+				connection,
+				"delete from " + _targetTableName + " where id = 1");
+			_targetDB.runSQL(
+				connection,
+				"update " + _targetTableName +
+					" set testColumn = null where id = 2");
+
+			_assertLargeObjectsCount(connection, 0, largeObjectIds);
+		}
+
+		tearDown();
+	}
+
+	private void _testRunWithBlobColumnsInPartition() throws Exception {
+		String createTableSQL =
+			"create table TestTable (id INTEGER, testColumn BLOB)";
+
+		_createTable(createTableSQL, createTableSQL);
+
+		try (Connection connection = _targetDataSource.getConnection();
+
+			Statement statement = connection.createStatement()) {
+
+			statement.executeUpdate(
+				PostgreSQLJDBCUtil.getCreateRulesSQL(
+					StringBundler.concat(
+						_partitionName, StringPool.PERIOD, _targetTableName),
+					"testColumn"));
+		}
+
+		_insertValues(
+			new Object[] {
+				RandomTestUtil.randomBytes(), RandomTestUtil.randomBytes()
+			});
+
+		_runDBCopyTablesProcess();
+
+		try (Connection connection = _targetDataSource.getConnection();
+
+			PreparedStatement preparedStatement = connection.prepareStatement(
+				"select count(*) as count_ from pg_catalog.pg_rules where " +
+					"schemaname = current_schema() and tablename = ?")) {
+
+			preparedStatement.setString(1, _targetTableName);
+
+			try (ResultSet resultSet = preparedStatement.executeQuery()) {
+				Assert.assertTrue(resultSet.next());
+				Assert.assertEquals(2, resultSet.getInt("count_"));
+			}
+		}
+	}
+
+	private void _testRunWithCustomBlobColumns() throws Exception {
+		DBType dbType = _sourceDB.getDBType();
+
+		Assume.assumeTrue((dbType == DBType.DB2) || (dbType == DBType.ORACLE));
+
+		String sourceCreateTableSQL =
+			"create table TestTable (id INTEGER, testColumn BLOB)";
+
+		_sourceDB.runSQL(sourceCreateTableSQL);
+
+		_testLargeObjectRules();
+
+		_createTable(
+			sourceCreateTableSQL, "create table TestTable (id INTEGER)");
+
+		_testLargeObjectRules();
 	}
 
 	private void _testRunWithCustomColumns() throws Exception {
@@ -1440,6 +1582,7 @@ public class DBCopyTablesProcessTest {
 	private static DataSource _targetDataSource;
 	private static String _targetTableName;
 
+	private String _partitionName;
 	private final DB _sourceDB = DBManagerUtil.getDB();
 	private final DB _targetDB = _getDB();
 
